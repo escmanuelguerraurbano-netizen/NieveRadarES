@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <defs>
+    <filter id="tint-blue" color-interpolation-filters="sRGB">
+      <feFlood flood-color="#0284c7"/>
+      <feComposite in2="SourceAlpha" operator="in"/>
+    </filter>
+    <filter id="tint-white" color-interpolation-filters="sRGB">
+      <feFlood flood-color="#fff"/>
+      <feComposite in2="SourceAlpha" operator="in"/>
+    </filter>
+  </defs>
+  <style>
+    .fallback { stroke: #0284c7; }
+    .flaticon { filter: url(#tint-blue); }
+    @media (prefers-color-scheme: dark) {
+      .fallback { stroke: #fff; }
+      .flaticon { filter: url(#tint-white); }
+    }
+  </style>
+  <path class="fallback" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M24 4v40M6.7 14l34.6 20M6.7 34 41.3 14M17 7l7 6 7-6M17 41l7-6 7 6"/>
+  <image class="flaticon" href="https://cdn-icons-png.flaticon.com/512/2504/2504907.png" width="48" height="48"/>
+</svg>

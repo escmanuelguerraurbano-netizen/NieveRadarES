@@ -2478,6 +2478,97 @@ nav .logo:focus-visible {
   });
 })();
 </script>
-
+<!-- Ajuste final: cinco datos meteorológicos compactos + copo de nieve refinado -->
+<style id="nr-snowflake-cursor-final">
+@media (hover:hover) and (pointer:fine) {
+  html, body {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cg fill='none' stroke='%23dff4ff' stroke-width='2.15' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 2.5v23M4.05 8.25l19.9 11.5M4.05 19.75l19.9-11.5M10.5 5.2 14 8.7l3.5-3.5M10.5 22.8 14 19.3l3.5 3.5M5.2 11.5l4.8 2.5-4.8 2.5M22.8 11.5 18 14l4.8 2.5'/%3E%3C/g%3E%3C/svg%3E") 14 14, auto !important;
+  }
+  button, a, [role="button"], .cd.k, #sg div { cursor:pointer !important; }
+  input, textarea { cursor:text !important; }
+}
+</style>
+<script id="nr-weather-summary-five-cards">
+(() => {
+  /* Conserva los servicios, gráficos y previsiones existentes; solo cambia el resumen actual. */
+  window.ver = async function(lat,lon,nombre,region) {
+    if (typeof go === "function") go("lugar");
+    const box=document.getElementById("lg2");
+    if(!box)return;
+    box.innerHTML='<p class="mu" style="margin-top:20px">Consultando la previsión meteorológica...</p>';
+    try {
+      const url = OM +
+        "latitude="+encodeURIComponent(lat)+
+        "&longitude="+encodeURIComponent(lon)+
+        "&current=temperature_2m,apparent_temperature,relative_humidity_2m,cloud_cover,wind_speed_10m,wind_gusts_10m,weather_code"+
+        "&hourly=temperature_2m,apparent_temperature,snow_depth,snowfall,precipitation,precipitation_probability,wind_speed_10m,wind_gusts_10m,cloud_cover,freezing_level_height,weather_code"+
+        "&daily=temperature_2m_max,temperature_2m_min,snowfall_sum,precipitation_sum,precipitation_probability_max,weather_code"+
+        "&past_days=1&forecast_days=7&timezone=auto";
+      const d=await J(url);
+      const c=d.current,H=d.hourly;
+      const times=H.time||[];
+      let start=times.indexOf(c.time);
+      if(start<0) start=Math.max(0,times.findIndex(t=>t>=c.time));
+      if(start<0) start=0;
+      const snow24=(H.snowfall||[]).slice(start,start+24).reduce((a,v)=>a+(v||0),0);
+      const probability=Math.max(0,...(H.precipitation_probability||[]).slice(start,start+24).filter(v=>v!=null));
+      const freezing=H.freezing_level_height?.[start];
+      const conditionIcon=svg(iconForCode(c.weather_code));
+      const conditionText=({0:"Despejado",1:"Mayormente despejado",2:"Parcialmente nuboso",3:"Cubierto",45:"Niebla",48:"Niebla",51:"Llovizna",53:"Llovizna",55:"Llovizna",61:"Lluvia",63:"Lluvia",65:"Lluvia intensa",71:"Nevada",73:"Nevada",75:"Nevada intensa",80:"Chubascos",81:"Chubascos",82:"Chubascos intensos",85:"Chubascos de nieve",86:"Chubascos de nieve",95:"Tormenta",96:"Tormenta",99:"Tormenta"})[c.weather_code]||"Condiciones actuales";
+      const icon=key=>svg(key,"weather-svg");
+      const metric=(ico,label,value)=>`<div class="weather-summary-card"><div class="weather-summary-top"><span class="weather-summary-icon">${icon(ico)}</span><span>${label}</span></div><div class="weather-summary-value">${value}</div></div>`;
+      const precipitationLabel=snow24>0.1?"Probabilidad de precipitación":"Probabilidad de lluvia";
+      box.innerHTML=`
+        <div class="rg" style="margin-top:20px">${region||"PREVISIÓN METEOROLÓGICA"}</div>
+        <h2 style="margin:2px 0 8px">${nombre}</h2>
+        <p class="mu">Previsión meteorológica en la zona seleccionada.</p>
+        <div class="nr-weather-now">${conditionIcon}<div><strong>${conditionText} · ${Math.round(c.temperature_2m)} °C</strong><span>Ahora mismo en la hora local del lugar</span></div></div>
+        <section class="weather-panel">
+          <div class="weather-panel-title">Condiciones actuales</div>
+          <div class="weather-summary-grid">
+            ${metric("thermometer","Temperatura",Math.round(c.temperature_2m)+" °C")}
+            ${metric("thermometer","Sensación térmica",Math.round(c.apparent_temperature)+" °C")}
+            ${metric("rain",precipitationLabel,probability+"%")}
+            ${metric("cloud","Nubosidad",c.cloud_cover+"%")}
+            ${metric("snow","Cota de nieve estimada",freezing==null?"N/D":Math.round(freezing/10)*10+" m")}
+          </div>
+          <p class="mu" style="margin:10px 2px 0;font-size:12px">La cota es orientativa: se estima a partir de la altitud del nivel de 0 °C y no indica exactamente dónde está nevando.</p>
+        </section>
+        <h2>Previsión hora a hora</h2>
+        <div class="cd">
+          <div id="chips"></div>
+          <canvas id="cv" aria-label="Gráfico de previsión horaria"></canvas>
+          <div class="mu" id="tt" style="min-height:54px;margin-top:8px"></div>
+          <p class="mu" style="margin-top:8px">Hoy · horas locales del lugar seleccionado. La zona sombreada indica las horas que ya han pasado. Toca o desliza para consultar cada hora.</p>
+        </div>
+        <h2>Previsión para los próximos 7 días</h2>
+        <div class="weekly-forecast">
+          ${d.daily.time.map((date,k)=>{
+            const code=d.daily.weather_code?.[k];
+            const dayDate=new Date(date+"T12:00:00");
+            const dayName=new Intl.DateTimeFormat("es-ES",{weekday:"short",day:"numeric"}).format(dayDate);
+            return `<div class="forecast-day">
+              <div class="forecast-date">${dayName}</div>
+              <div style="display:flex;align-items:center;gap:8px;margin:10px 0">${svg(iconForCode(code))}<div class="forecast-temp" style="margin:0">${Math.round(d.daily.temperature_2m_max[k])}° <span>${Math.round(d.daily.temperature_2m_min[k])}°</span></div></div>
+              <div class="forecast-line"></div>
+              <div class="forecast-info">
+                <span>${icon("snow")} Nieve: ${Number(d.daily.snowfall_sum[k]||0).toFixed(1)} cm</span>
+                <span>${icon("rain")} Precipitación: ${Number(d.daily.precipitation_sum[k]||0).toFixed(1)} mm</span>
+                <span>${icon("cloud")} Probabilidad: ${d.daily.precipitation_probability_max[k]}%</span>
+              </div>
+            </div>`;
+          }).join("")}
+        </div>
+        <h2>Estación oficial de AEMET más cercana</h2>
+        <div class="cd mu" id="ae">Consultando...</div>`;
+      window.graf2(H,c.time);
+      if(typeof aemet==="function") aemet(lat,lon);
+    } catch(error) {
+      console.error("Error en la previsión:",error);
+      box.innerHTML=`<div class="cd"><h2>No se ha podido cargar la previsión</h2><p class="mu">${error.message}</p><p class="mu">Comprueba la conexión e inténtalo de nuevo.</p></div>`;
+    }
+  };
+})();
+</script>
 </body>
 </html>

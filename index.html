@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Radar de nieve en España: nevadas de las próximas horas, avisos por colores, mapa y previsión detallada de cualquier lugar.">
 <title>NieveRadar ES | Nieve en España</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='%23ffffff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' d='M12 2v20M4 7l16 10M4 17 20 7M8 4l4 3 4-3M8 20l4-3 4 3'/%3E%3C/svg%3E">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cdefs%3E%3Cfilter id='blue'%3E%3CfeFlood flood-color='%2338bdf8' result='color'/%3E%3CfeComposite in='color' in2='SourceAlpha' operator='in'/%3E%3C/filter%3E%3C/defs%3E%3Cimage href='https://cdn-icons-png.flaticon.com/512/2504/2504907.png' width='48' height='48' preserveAspectRatio='xMidYMid meet' filter='url(%23blue)'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
 <style>
 :root{--ac:#38bdf8;--ac2:#0284c7;--tx:#e6f1fb;--mu:#8fb0cf}
@@ -75,7 +75,7 @@ footer{position:relative;z-index:2;text-align:center;padding:28px;color:var(--mu
 <body>
 <canvas id="nv"></canvas>
 <nav>
-  <div class="logo"><svg class="snowflake-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20M4 7l16 10M4 17 20 7M8 4l4 3 4-3M8 20l4-3 4 3"/></svg><span>NieveRadar ES</span></div>
+  <div class="logo"><img class="snowflake-mark" src="https://cdn-icons-png.flaticon.com/512/2504/2504907.png" alt="" aria-hidden="true"><span>NieveRadar ES</span></div>
   <button data-t="inicio">Inicio</button><button data-t="estaciones">Estaciones de esquí</button><button data-t="ahora">Próximas horas</button><button data-t="avisos">Avisos</button><button data-t="mapa">Mapa</button><button data-t="lugar">Detalle</button>
 </nav>
 <main>
@@ -142,7 +142,8 @@ footer{position:relative;z-index:2;text-align:center;padding:28px;color:var(--mu
 <footer>
   Datos de Open-Meteo y AEMET OpenData. Mapa &copy; OpenStreetMap.
   Icono de copo de nieve de
-  <a href="https://www.flaticon.es/icono-gratis/copo-de-nieve_2504907" target="_blank" rel="noopener">KMG Design en Flaticon</a>.
+  <a href="https://www.flaticon.es/icono-gratis/copo-de-nieve_2504907?related_id=2504907&amp;origin=search" target="_blank" rel="noopener">KMG Design en Flaticon</a>.
+  Icono de ajustes de <a href="https://www.flaticon.es/icono-gratis/ajustes_263100" target="_blank" rel="noopener">Magnific en Flaticon</a>.
 </footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
@@ -456,7 +457,7 @@ if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
       const distance = 25 + Math.random() * 35;
 
       flake.className = "snow-particle";
-      flake.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20M4 7l16 10M4 17 20 7M8 4l4 3 4-3M8 20l4-3 4 3"/></svg>';
+      flake.innerHTML = '<img src="https://cdn-icons-png.flaticon.com/512/2504/2504907.png" alt="">';
       flake.style.setProperty("--dx", Math.cos(angle) * distance + "px");
       flake.style.setProperty("--dy", Math.sin(angle) * distance + "px");
       flake.style.setProperty("--size", (9 + Math.random() * 9) + "px");
@@ -473,11 +474,6 @@ go("inicio");cargar();
 
 <style>
 /* ===== MEJORAS VISUALES NIEVERADAR ES ===== */
-
-/* Cursor de copo de nieve */
-body {
-  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Ctext x='2' y='25' font-size='24'%3E%E2%9D%84%3C/text%3E%3C/svg%3E") 8 8, auto;
-}
 
 button, a, .cd.k {
   cursor: pointer;
@@ -696,14 +692,6 @@ input, textarea {
   height: 16px;
   color: #7dd3fc;
   flex-shrink: 0;
-}
-
-/* Cursor de copo blanco */
-
-@media (hover:hover) and (pointer:fine) {
-  html, body, button, a {
-    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Cg fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 3V33M5 10.5L31 25.5M5 25.5L31 10.5M13 7L18 12L23 7M13 29L18 24L23 29M6 17L12 18L9 23M30 17L24 18L27 23'/%3E%3C/g%3E%3C/svg%3E") 18 18, auto;
-  }
 }
 
 /* Efecto de copos al pulsar */
@@ -1001,23 +989,6 @@ function mejorarDetalle() {
   }
 })();
 </script>
-
-<style>
-/* Cursor: copo en la página y dedito en elementos pulsables */
-@media (hover:hover) and (pointer:fine) {
-  html, body {
-    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Cg fill='none' stroke='white' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M18 3V33M5 10.5L31 25.5M5 25.5L31 10.5M13 7L18 12L23 7M13 29L18 24L23 29'/%3E%3C/g%3E%3C/svg%3E") 18 18, auto !important;
-  }
-
-  button, a, [role="button"], .cd.k, #sg div {
-    cursor: pointer !important;
-  }
-
-  input, textarea {
-    cursor: text !important;
-  }
-}
-</style>
 
 <script>
 /* ===== NIEVERADAR: MEJORAS DE INTERACCIÓN ===== */
@@ -2534,28 +2505,27 @@ nav .logo:focus-visible {
 <!-- Ajuste final: cinco datos meteorológicos compactos + copo de nieve refinado -->
 <style id="nr-snowflake-cursor-final">
 @media (hover:hover) and (pointer:fine) {
-  html, body, button, a, [role="button"], .cd.k, #sg div, #cv, nav .logo {
-    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='%23ffffff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' d='M12 2v20M4 7l16 10M4 17 20 7M8 4l4 3 4-3M8 20l4-3 4 3'/%3E%3C/svg%3E") 16 16, auto !important;
-  }
-  button:hover, a:hover, [role="button"]:hover, .cd.k:hover, #sg div:hover, nav .logo:hover {
-    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='%2338bdf8' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' d='M12 2v20M4 7l16 10M4 17 20 7M8 4l4 3 4-3M8 20l4-3 4 3'/%3E%3C/svg%3E") 16 16, auto !important;
-  }
-  input, textarea { cursor:text !important; }
+  html.nr-flaticon-cursor,html.nr-flaticon-cursor *:not(input):not(textarea):not([contenteditable="true"]){cursor:none!important}
 }
+.nr-cursor-flake{position:fixed;top:0;left:0;z-index:200000;width:32px;height:32px;pointer-events:none;opacity:0;transform:translate(-50%,-50%);filter:brightness(0) invert(1);transition:filter .18s ease,transform .28s ease,opacity .12s}
+.nr-cursor-flake.visible{opacity:1}
+.nr-cursor-flake.hovering{filter:brightness(0) saturate(100%) invert(65%) sepia(68%) saturate(1158%) hue-rotate(164deg) brightness(101%) contrast(101%);transform:translate(-50%,-50%) rotate(45deg) scale(1.08)}
+.nr-cursor-flake.pressed{transform:translate(-50%,-50%) scale(.88)}
 .logo{display:flex;align-items:center;gap:8px}
-.snowflake-mark{width:26px;height:26px;color:#fff;flex:0 0 26px;transition:transform .45s ease,color .2s}
-.logo:hover .snowflake-mark{transform:rotate(45deg);color:#38bdf8}
-.settings-trigger{display:grid;place-items:center;width:40px;height:40px;flex:0 0 40px;padding:8px;border:1px solid rgba(255,255,255,.17);border-radius:12px;background:rgba(255,255,255,.07);color:#fff;transition:background .2s,transform .2s}
+.snowflake-mark{width:26px;height:26px;flex:0 0 26px;object-fit:contain;filter:brightness(0) invert(1);transition:transform .45s ease,filter .2s}
+.logo:hover .snowflake-mark{transform:rotate(45deg);filter:brightness(0) saturate(100%) invert(65%) sepia(68%) saturate(1158%) hue-rotate(164deg) brightness(101%) contrast(101%)}
+.settings-trigger{position:absolute;right:4%;top:10px;display:grid;place-items:center;width:40px;height:40px;flex:0 0 40px;padding:8px;border:1px solid rgba(255,255,255,.17);border-radius:12px;background:rgba(255,255,255,.07);transition:background .2s,transform .2s}
 .settings-trigger:hover{background:rgba(255,255,255,.16);transform:rotate(25deg)}
-.settings-trigger svg{width:21px;height:21px}
-.settings-panel{position:fixed;top:70px;left:12px;z-index:1100;width:min(330px,calc(100vw - 24px));max-height:calc(100vh - 90px);overflow-y:auto;padding:18px;border:1px solid rgba(255,255,255,.18);border-radius:18px;background:rgba(8,28,51,.97);box-shadow:0 18px 48px rgba(0,0,0,.4);backdrop-filter:blur(16px);transform-origin:top left;animation:settings-in .2s ease-out}
+.settings-trigger img{width:22px;height:22px;object-fit:contain;filter:brightness(0) invert(1)}
+.settings-panel{position:fixed;top:70px;right:12px;z-index:1100;width:min(310px,calc(100vw - 24px));max-height:calc(100vh - 90px);overflow-y:auto;padding:15px;border:1px solid rgba(255,255,255,.18);border-radius:17px;background:rgba(8,28,51,.97);box-shadow:0 18px 48px rgba(0,0,0,.4);backdrop-filter:blur(16px);transform-origin:top right;animation:settings-in .2s ease-out}
 .settings-panel[hidden]{display:none}
-.settings-panel h2{margin:0 0 12px;font-size:19px}
-.settings-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid rgba(255,255,255,.1);color:#dcecff;font-size:14px}
-.settings-row select{max-width:145px;padding:7px 9px;border:1px solid rgba(255,255,255,.2);border-radius:9px;background:#102d4b;color:#fff;font:inherit}
-.settings-close{position:absolute;top:12px;right:12px;width:30px;height:30px;border-radius:9px;background:rgba(255,255,255,.08);color:#fff;font-size:19px}
+.settings-panel h2{margin:0 0 10px;font-size:17px}
+.settings-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid rgba(255,255,255,.1);color:#dcecff;font-size:13px}
+.settings-row select{width:142px;max-width:52%;padding:7px 8px;border:1px solid rgba(255,255,255,.2);border-radius:9px;background:#102d4b;color:#fff;font:inherit;font-size:12px}
+.settings-close{position:absolute;top:10px;right:10px;width:28px;height:28px;border-radius:9px;background:rgba(255,255,255,.08);color:#fff;font-size:19px}
 @keyframes settings-in{from{opacity:0;transform:translateY(-7px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
-@media(prefers-reduced-motion:reduce){nav button[data-t]::after,.snowflake-mark,.settings-trigger{transition:none}.settings-panel{animation:none}}
+@media(max-width:640px){.settings-trigger{right:14px;top:9px}.settings-panel{width:min(300px,calc(100vw - 20px));right:10px;max-height:calc(100vh - 80px);padding:13px}.settings-row{font-size:12px;padding:7px 0}.settings-row select{font-size:11px;width:136px;padding:6px 7px}}
+@media(prefers-reduced-motion:reduce){nav button[data-t]::after,.snowflake-mark,.settings-trigger,.nr-cursor-flake{transition:none}.settings-panel{animation:none}}
 </style>
 <script id="nr-weather-summary-five-cards">
 (() => {
@@ -2632,6 +2602,32 @@ nav .logo:focus-visible {
     }
   };
   const nav=document.querySelector("nav");
+  const snowflakeUrl="https://cdn-icons-png.flaticon.com/512/2504/2504907.png";
+  const snowflakeCursor=document.createElement("img");
+  snowflakeCursor.className="nr-cursor-flake";
+  snowflakeCursor.alt="";
+  snowflakeCursor.setAttribute("aria-hidden","true");
+  snowflakeCursor.src=snowflakeUrl;
+  document.body.append(snowflakeCursor);
+  if(matchMedia("(hover:hover) and (pointer:fine)").matches) {
+    snowflakeCursor.addEventListener("load",()=>{
+      document.documentElement.classList.add("nr-flaticon-cursor");
+    },{once:true});
+    snowflakeCursor.addEventListener("error",()=>{
+      document.documentElement.classList.remove("nr-flaticon-cursor");
+      snowflakeCursor.classList.remove("visible","hovering");
+    },{once:true});
+    document.addEventListener("pointermove",event=>{
+      snowflakeCursor.style.left=`${event.clientX}px`;
+      snowflakeCursor.style.top=`${event.clientY}px`;
+      const textTarget=event.target.closest("input,textarea,[contenteditable=true]");
+      snowflakeCursor.classList.toggle("visible",!textTarget);
+      snowflakeCursor.classList.toggle("hovering",!textTarget&&Boolean(event.target.closest("button,a,.logo,[role=button],.cd.k,#sg div")));
+    });
+    document.addEventListener("pointerleave",()=>snowflakeCursor.classList.remove("visible","hovering"));
+    document.addEventListener("pointerdown",()=>snowflakeCursor.classList.add("pressed"));
+    document.addEventListener("pointerup",()=>snowflakeCursor.classList.remove("pressed"));
+  }
   if(nav&&!document.getElementById("nr-settings-trigger")) {
     const trigger=document.createElement("button");
     trigger.id="nr-settings-trigger";
@@ -2640,7 +2636,7 @@ nav .logo:focus-visible {
     trigger.setAttribute("aria-label","Abrir ajustes");
     trigger.setAttribute("aria-expanded","false");
     trigger.setAttribute("aria-controls","nr-settings-panel");
-    trigger.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.6.9l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.6-.9l-1.7.7-1.4-2.4 1.4-1.1a7 7 0 0 1 0-1.9l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.6-.9l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.6.9l1.7-.7 1.4 2.4-1.4 1.1a7 7 0 0 1 0 1.8Z"/></svg>';
+    trigger.innerHTML='<img src="https://cdn-icons-png.flaticon.com/512/2631/263100.png" alt="" aria-hidden="true">';
     const panel=document.createElement("section");
     panel.id="nr-settings-panel";
     panel.className="settings-panel";
@@ -2660,8 +2656,9 @@ nav .logo:focus-visible {
     document.body.append(panel);
     const positionPanel=()=>{
       const rect=trigger.getBoundingClientRect();
-      panel.style.top=`${Math.max(8,Math.min(window.innerHeight-340,rect.bottom+8))}px`;
-      panel.style.left=`${Math.max(12,Math.min(window.innerWidth-342,rect.left))}px`;
+      panel.style.top=`${Math.max(8,Math.min(window.innerHeight-panel.offsetHeight-8,rect.bottom+8))}px`;
+      panel.style.left="auto";
+      panel.style.right=`${Math.max(10,window.innerWidth-rect.right)}px`;
     };
     positionPanel();
     panel.querySelectorAll("[data-setting]").forEach(select=>{

@@ -135,7 +135,11 @@ footer{position:relative;z-index:2;text-align:center;padding:28px;color:var(--mu
   <div id="lg2"><p class="mu" style="margin-top:20px">Busca un lugar en Inicio o toca un punto del mapa para ver aquí su previsión completa.</p></div>
 </section>
 </main>
-<footer>Datos de Open-Meteo y AEMET OpenData. Mapa &copy; OpenStreetMap.</footer>
+<footer>
+  Datos de Open-Meteo y AEMET OpenData. Mapa &copy; OpenStreetMap.
+  Icono de copo de nieve de
+  <a href="https://www.flaticon.es/icono-gratis/copo-de-nieve_2504907" target="_blank" rel="noopener">KMG Design en Flaticon</a>.
+</footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/topojson-client/3.1.0/topojson-client.min.js"></script>
@@ -448,7 +452,7 @@ if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
       const distance = 25 + Math.random() * 35;
 
       flake.className = "snow-particle";
-      flake.textContent = "❄";
+      flake.innerHTML = '<img src="https://cdn-icons-png.flaticon.com/512/2504/2504907.png" alt="">';
       flake.style.setProperty("--dx", Math.cos(angle) * distance + "px");
       flake.style.setProperty("--dy", Math.sin(angle) * distance + "px");
       flake.style.setProperty("--size", (9 + Math.random() * 9) + "px");
@@ -717,6 +721,15 @@ input, textarea {
   text-shadow: 0 0 9px rgba(255,255,255,.8);
   animation: snow-pop .8s ease-out forwards;
 }
+.snow-particle img,
+.flaticon-snow {
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:contain;
+  filter:brightness(0) invert(1);
+}
+.snow-particle img { width:var(--size,13px);height:var(--size,13px); }
 
 @keyframes snow-pop {
   0% {
@@ -2028,14 +2041,16 @@ nav button:focus-visible,
   let nrTimes = [];
   let nrHourly = null;
   let nrSelected = "temp";
-  let nrCurrentIndex = 0;
   let nrStartIndex = 0;
+  let nrApiCurrentLocalMs = 0;
+  let nrApiPerf = 0;
 
   const variables = {
     temp:{name:"Temperatura",key:"temperature_2m",unit:"°C",type:"line"},
     sens:{name:"Sensación térmica",key:"apparent_temperature",unit:"°C",type:"line"},
+    lluvia:{name:"Lluvia",key:"rain",unit:"mm",type:"bar"},
     nieve:{name:"Nieve",key:"snowfall",unit:"cm",type:"bar"},
-    prec:{name:"Precipitación",key:"precipitation",unit:"mm",type:"bar"},
+    prec:{name:"Precipitación total",key:"precipitation",unit:"mm",type:"bar"},
     prob:{name:"Probabilidad",key:"precipitation_probability",unit:"%",type:"line"},
     viento:{name:"Viento",key:"wind_speed_10m",unit:"km/h",type:"line"},
     rachas:{name:"Rachas",key:"wind_gusts_10m",unit:"km/h",type:"line"},
@@ -2049,18 +2064,59 @@ nav button:focus-visible,
   }
   function localDateLabel(value) {
     if (!value) return "";
-    const date = value.slice(0,10).split("-").reverse().join("/");
-    return date;
+    const match = value.slice(0,10).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    return match ? `${match[3]}/${match[2]}/${match[1]}` : value;
+  }
+  const temperatureStops = [
+    [-10,[37,99,235]],
+    [-2,[56,189,248]],
+    [5,[52,211,153]],
+    [15,[250,204,21]],
+    [25,[251,146,60]],
+    [35,[239,68,68]]
+  ];
+  function temperatureColor(value) {
+    const v=Number(value);
+    if(v<=temperatureStops[0][0])return "rgb(37,99,235)";
+    for(let i=1;i<temperatureStops.length;i++) {
+      const [upper,hi]=temperatureStops[i], [lower,lo]=temperatureStops[i-1];
+      if(v<=upper) {
+        const ratio=(v-lower)/(upper-lower);
+        const rgb=lo.map((channel,index)=>Math.round(channel+(hi[index]-channel)*ratio));
+        return `rgb(${rgb.join(",")})`;
+      }
+    }
+    return "rgb(239,68,68)";
+  }
+  function smoothTemperatureSegment(ctx,points,index) {
+    const current=points[index],next=points[index+1];
+    if(!current||!next)return;
+    const previous=points[index-1]||current,after=points[index+2]||next;
+    const dx=next.x-current.x;
+    const control1={x:current.x+dx/3,y:current.y+(next.y-previous.y)/6};
+    const control2={x:next.x-dx/3,y:next.y-(after.y-current.y)/6};
+    ctx.beginPath();
+    ctx.moveTo(current.x,current.y);
+    ctx.bezierCurveTo(control1.x,control1.y,control2.x,control2.y,next.x,next.y);
   }
   function drawChart(activeIndex = null) {
     const canvas = document.getElementById("cv");
     if (!canvas || !nrHourly || !nrTimes.length) return;
     const key = variables[nrSelected];
     const raw = nrHourly[key.key] || [];
-    const count = Math.min(48, nrTimes.length - nrStartIndex, raw.length - nrStartIndex);
-    if (count < 2) return;
+    const clock=new Date(nrApiCurrentLocalMs+(performance.now()-nrApiPerf));
+    const localDate=clock.toISOString().slice(0,10);
+    let dayStart=nrTimes.findIndex(value=>value.startsWith(localDate+"T"));
+    if(dayStart<0)dayStart=nrStartIndex;
+    nrStartIndex=dayStart;
+    let count=0;
+    while(dayStart+count<nrTimes.length&&nrTimes[dayStart+count].startsWith(localDate+"T"))count++;
+    count=Math.min(count,raw.length-dayStart);
+    if(count<2)return;
 
-    const values = raw.slice(nrStartIndex,nrStartIndex+count).map(v => v == null ? 0 : Number(v));
+    const values=raw.slice(dayStart,dayStart+count).map(v=>v==null?null:Number(v));
+    const validValues=values.filter(Number.isFinite);
+    if(!validValues.length)return;
     const width = Math.max(280, Math.floor(canvas.parentElement.clientWidth - 30));
     const height = 285;
     const ratio = Math.min(window.devicePixelRatio || 1,2);
@@ -2073,13 +2129,18 @@ nav button:focus-visible,
 
     const left = 43, right = 14, top = 24, bottom = 38;
     const plotW = width-left-right, plotH = height-top-bottom;
-    let min = Math.min(...values), max = Math.max(...values);
+    let min = Math.min(...validValues), max = Math.max(...validValues);
     if (key.type === "bar" || key.unit === "%") min = 0;
+    if (key.unit === "%") max = 100;
     if (max-min < 1) { max += .5; min -= .5; }
     const pad = (max-min)*.12;
     if (key.type !== "bar" && key.unit !== "%") { min -= pad; max += pad; }
-    const x = i => left + (i/(count-1))*plotW;
+    const slot=plotW/count;
+    const x = i => left + (i+.5)*slot;
     const y = v => top + (max-v)/(max-min)*plotH;
+    const currentMinute=clock.getUTCHours()*60+clock.getUTCMinutes()+clock.getUTCSeconds()/60;
+    const currentX=left+Math.max(0,Math.min(1440,currentMinute))/1440*plotW;
+    const currentIndex=Math.max(0,Math.min(count-1,Math.floor(currentMinute/1440*count)));
 
     ctx.clearRect(0,0,width,height);
     /* Guías horizontales y escala */
@@ -2095,18 +2156,19 @@ nav button:focus-visible,
       ctx.fillText(Number(val.toFixed(1)) + key.unit,left-8,yy+4);
     }
 
-    /* Fondo de las horas que aún no han pasado */
-    ctx.fillStyle = "rgba(125,211,252,.055)";
-    const currentX = x(Math.max(0,Math.min(count-1,nrCurrentIndex-nrStartIndex)));
-    ctx.fillRect(currentX,top,width-right-currentX,plotH);
+    ctx.fillStyle="rgba(125,211,252,.035)";
+    ctx.fillRect(left,top,plotW,plotH);
+    ctx.fillStyle="rgba(7,24,46,.34)";
+    ctx.fillRect(left,top,Math.max(0,currentX-left),plotH);
 
     if (key.type === "bar") {
-      const slot = plotW/count;
       values.forEach((v,i) => {
+        if(!Number.isFinite(v))return;
         const yy = y(v);
         const grad = ctx.createLinearGradient(0,yy,0,top+plotH);
-        grad.addColorStop(0,"rgba(125,211,252,.95)");
-        grad.addColorStop(1,"rgba(56,189,248,.22)");
+        const barColor=nrSelected==="nieve"?"#f1faff":nrSelected==="lluvia"?"#38bdf8":"#93c5fd";
+        grad.addColorStop(0,barColor);
+        grad.addColorStop(1,nrSelected==="nieve"?"rgba(226,245,255,.2)":"rgba(56,189,248,.18)");
         ctx.fillStyle = grad;
         const barH = Math.max(1,top+plotH-yy);
         const bx = x(i)-slot*.29;
@@ -2114,84 +2176,56 @@ nav button:focus-visible,
         ctx.fillRect(bx,yy,bw,barH);
       });
     } else {
-      ctx.beginPath();
-      values.forEach((v,i) => {
-        const px=x(i), py=y(v);
-        if (i===0) ctx.moveTo(px,py);
-        else {
-          const prevX=x(i-1), prevY=y(values[i-1]);
-          const mid=(prevX+px)/2;
-          ctx.quadraticCurveTo(mid,prevY,mid,(prevY+py)/2);
-          ctx.quadraticCurveTo(mid,py,px,py);
-        }
-      });
-      if (nrSelected === "temp" || nrSelected === "sens") {
-        const gradient=ctx.createLinearGradient(0,top,0,top+plotH);
-        gradient.addColorStop(0,"#fb7185");
-        gradient.addColorStop(.28,"#fb923c");
-        gradient.addColorStop(.58,"#38bdf8");
-        gradient.addColorStop(1,"#a78bfa");
-        ctx.strokeStyle=gradient;
-      } else {
-        ctx.strokeStyle="#7dd3fc";
-      }
+      const points=values.map((v,i)=>Number.isFinite(v)?{x:x(i),y:y(v),value:v}:null);
       ctx.lineWidth=3.4;
       ctx.lineCap="round";
       ctx.lineJoin="round";
       ctx.shadowColor="rgba(125,211,252,.22)";
-      ctx.shadowBlur=10;
-      ctx.stroke();
+      ctx.shadowBlur=8;
+      for(let i=0;i<points.length-1;i++) {
+        if(!points[i]||!points[i+1])continue;
+        smoothTemperatureSegment(ctx,points,i);
+        const first=points[i],last=points[i+1];
+        const useTemperatureColor=nrSelected==="temp"||nrSelected==="sens";
+        const gradient=ctx.createLinearGradient(first.x,first.y,last.x,last.y);
+        gradient.addColorStop(0,useTemperatureColor?temperatureColor(first.value):"#7dd3fc");
+        gradient.addColorStop(1,useTemperatureColor?temperatureColor(last.value):"#7dd3fc");
+        ctx.strokeStyle=gradient;
+        ctx.stroke();
+      }
       ctx.shadowBlur=0;
-      /* Relleno sutil bajo la curva */
-      ctx.lineTo(x(count-1),top+plotH);
-      ctx.lineTo(x(0),top+plotH);
-      ctx.closePath();
-      const fill=ctx.createLinearGradient(0,top,0,top+plotH);
-      fill.addColorStop(0,"rgba(125,211,252,.13)");
-      fill.addColorStop(1,"rgba(125,211,252,0)");
-      ctx.fillStyle=fill;
-      ctx.fill();
-      /* Volver a dibujar la línea por encima del relleno */
-      ctx.beginPath();
-      values.forEach((v,i) => {
-        const px=x(i),py=y(v);
-        if(i===0)ctx.moveTo(px,py);
-        else {const px0=x(i-1),py0=y(values[i-1]),mid=(px0+px)/2;ctx.quadraticCurveTo(mid,py0,mid,(py0+py)/2);ctx.quadraticCurveTo(mid,py,px,py);}
-      });
-      ctx.strokeStyle = (nrSelected==="temp" || nrSelected==="sens")
-        ? (()=>{const g=ctx.createLinearGradient(0,top,0,top+plotH);g.addColorStop(0,"#fb7185");g.addColorStop(.28,"#fb923c");g.addColorStop(.58,"#38bdf8");g.addColorStop(1,"#a78bfa");return g;})()
-        : "#7dd3fc";
-      ctx.lineWidth=3.4;ctx.stroke();
     }
 
     /* Etiquetas de hora en la hora local del lugar */
     ctx.textAlign="center";
     ctx.font="11px system-ui";
-    for(let i=0;i<count;i+=6) {
+    for(let i=0;i<count;i+=3) {
       ctx.fillStyle="rgba(220,237,255,.76)";
-      ctx.fillText(localHourLabel(nrTimes[nrStartIndex+i]),x(i),height-12);
+      ctx.fillText(localHourLabel(nrTimes[dayStart+i]),x(i),height-12);
     }
 
     let selected = activeIndex == null
-      ? Math.max(0,Math.min(count-1,nrCurrentIndex-nrStartIndex))
+      ? currentIndex
       : Math.max(0,Math.min(count-1,activeIndex));
-    const selectedX=x(selected), selectedY=y(values[selected]);
+    const selectedX=x(selected), selectedY=Number.isFinite(values[selected])?y(values[selected]):null;
     ctx.strokeStyle="rgba(255,255,255,.72)";
     ctx.setLineDash([4,5]);
     ctx.beginPath();ctx.moveTo(selectedX,top);ctx.lineTo(selectedX,top+plotH);ctx.stroke();
     ctx.setLineDash([]);
-    ctx.fillStyle="#fff";
-    ctx.shadowColor="rgba(0,0,0,.4)";ctx.shadowBlur=7;
-    ctx.beginPath();ctx.arc(selectedX,selectedY,5.5,0,Math.PI*2);ctx.fill();
-    ctx.shadowBlur=0;
+    if(selectedY!=null) {
+      ctx.fillStyle="#fff";
+      ctx.shadowColor="rgba(0,0,0,.4)";ctx.shadowBlur=7;
+      ctx.beginPath();ctx.arc(selectedX,selectedY,5.5,0,Math.PI*2);ctx.fill();
+      ctx.shadowBlur=0;
+    }
 
-    const time = nrTimes[nrStartIndex+selected] || "";
+    const time = nrTimes[dayStart+selected] || "";
     const tooltip = document.getElementById("tt");
     if (tooltip) {
       tooltip.innerHTML =
-        `<strong style="color:#fff">${localDateLabel(time)} · ${localHourLabel(time)}</strong>`+
+        `<strong style="color:#fff">${localDateLabel(time)} · ${localHourLabel(time)}${selected===currentIndex?" · hora local actual":""}</strong>`+
         `<br><span style="color:#bfe8ff">${key.name}:</span> `+
-        `<strong style="color:#fff;font-size:16px">${values[selected].toFixed(1)} ${key.unit}</strong>`;
+        `<strong style="color:#fff;font-size:16px">${Number.isFinite(values[selected])?values[selected].toFixed(1)+" "+key.unit:"Sin datos"}</strong>`;
     }
   }
 
@@ -2199,7 +2233,7 @@ nav button:focus-visible,
     const box=document.getElementById("chips");
     if(!box)return;
     box.innerHTML=Object.entries(variables).map(([id,item]) =>
-      `<button type="button" class="chip${nrSelected===id?" on":""}" style="--c:${({temp:"#fb923c",sens:"#f472b6",nieve:"#7dd3fc",prec:"#3b82f6",prob:"#c4b5fd",viento:"#4ade80",rachas:"#facc15",nubes:"#94a3b8"})[id]}" data-chart-var="${id}" aria-pressed="${nrSelected===id}">${item.name}</button>`
+      `<button type="button" class="chip${nrSelected===id?" on":""}" style="--c:${({temp:"#facc15",sens:"#f472b6",lluvia:"#38bdf8",nieve:"#f1faff",prec:"#93c5fd",prob:"#c4b5fd",viento:"#4ade80",rachas:"#facc15",nubes:"#94a3b8"})[id]}" data-chart-var="${id}" aria-pressed="${nrSelected===id}">${item.name}</button>`
     ).join("");
     box.querySelectorAll("[data-chart-var]").forEach(button => {
       button.addEventListener("click",() => {
@@ -2214,10 +2248,11 @@ nav button:focus-visible,
   window.graf2 = function(hourly,currentTime) {
     nrHourly=hourly;
     nrTimes=hourly.time || [];
-    const found=nrTimes.indexOf(currentTime);
-    nrStartIndex=found>=0?found:Math.max(0,nrTimes.findIndex(t=>t>=currentTime));
+    nrApiCurrentLocalMs=Date.parse(currentTime+"Z");
+    nrApiPerf=performance.now();
+    const currentDate=currentTime.slice(0,10);
+    nrStartIndex=nrTimes.findIndex(t=>t.startsWith(currentDate+"T"));
     if(nrStartIndex<0)nrStartIndex=0;
-    nrCurrentIndex=nrStartIndex;
     renderChips();
     drawChart();
     const canvas=document.getElementById("cv");
@@ -2226,7 +2261,8 @@ nav button:focus-visible,
       const choose=e=>{
         const rect=canvas.getBoundingClientRect();
         const left=43,right=14;
-        const count=Math.min(48,nrTimes.length-nrStartIndex);
+        const date=nrTimes[nrStartIndex]?.slice(0,10);
+        const count=nrTimes.slice(nrStartIndex).filter(t=>t.startsWith(date+"T")).length;
         const usable=Math.max(1,rect.width-left-right);
         const localX=(e.clientX-rect.left-left)/usable;
         const idx=Math.round(Math.max(0,Math.min(1,localX))*(count-1));
@@ -2247,6 +2283,7 @@ nav button:focus-visible,
   };
   window.dib = function(index) { drawChart(index == null ? null : index); };
   window.addEventListener("resize",()=>{if(nrHourly)drawChart();});
+  setInterval(()=>{if(nrHourly)drawChart();},30000);
 
   /* Pronóstico renovado: usa hora local del punto y añade iconos SVG. */
   window.ver = async function(lat,lon,nombre,region) {
@@ -2480,10 +2517,9 @@ nav .logo:focus-visible {
 <!-- Ajuste final: cinco datos meteorológicos compactos + copo de nieve refinado -->
 <style id="nr-snowflake-cursor-final">
 @media (hover:hover) and (pointer:fine) {
-  html, body {
-    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cg fill='none' stroke='%23dff4ff' stroke-width='2.15' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 2.5v23M4.05 8.25l19.9 11.5M4.05 19.75l19.9-11.5M10.5 5.2 14 8.7l3.5-3.5M10.5 22.8 14 19.3l3.5 3.5M5.2 11.5l4.8 2.5-4.8 2.5M22.8 11.5 18 14l4.8 2.5'/%3E%3C/g%3E%3C/svg%3E") 14 14, auto !important;
+  html, body, button, a, [role="button"], .cd.k, #sg div, #cv, nav .logo {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cg fill='none' stroke='%23ffffff' stroke-width='2.15' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 2.5v23M4.05 8.25l19.9 11.5M4.05 19.75l19.9-11.5M10.5 5.2 14 8.7l3.5-3.5M10.5 22.8 14 19.3l3.5 3.5M5.2 11.5l4.8 2.5-4.8 2.5M22.8 11.5 18 14l4.8 2.5'/%3E%3C/g%3E%3C/svg%3E") 14 14, auto !important;
   }
-  button, a, [role="button"], .cd.k, #sg div { cursor:pointer !important; }
   input, textarea { cursor:text !important; }
 }
 </style>
@@ -2501,7 +2537,29 @@ nav .logo:focus-visible {
     wind:'<path d="M3 8h13a3 3 0 1 0-3-3M2 12h17a3 3 0 1 1-3 3M4 16h7"/>'
   };
   const svg = window.nrSvg = (name, cls="nr-weather-icon") =>
-    `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${nrIconPaths[name] || nrIconPaths.cloud}</svg>`;
+    name==="snow"
+      ? `<img class="flaticon-snow ${cls}" src="https://cdn-icons-png.flaticon.com/512/2504/2504907.png" alt="" aria-hidden="true">`
+      : `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${nrIconPaths[name] || nrIconPaths.cloud}</svg>`;
+  document.addEventListener("error",event=>{
+    const image=event.target;
+    if(!(image instanceof HTMLImageElement))return;
+    if(image.classList.contains("flaticon-snow")) {
+      const fallback=document.createElementNS("http://www.w3.org/2000/svg","svg");
+      fallback.setAttribute("class",image.className.replace("flaticon-snow","").trim());
+      fallback.setAttribute("viewBox","0 0 24 24");
+      fallback.setAttribute("fill","none");
+      fallback.setAttribute("stroke","white");
+      fallback.setAttribute("stroke-width","1.8");
+      fallback.setAttribute("stroke-linecap","round");
+      fallback.setAttribute("aria-hidden","true");
+      const path=document.createElementNS("http://www.w3.org/2000/svg","path");
+      path.setAttribute("d","M12 2v20M4 7l16 10M4 17 20 7M8 4l4 3 4-3M8 20l4-3 4 3");
+      fallback.append(path);
+      image.replaceWith(fallback);
+    } else if(image.closest(".snow-particle")) {
+      image.replaceWith(document.createTextNode("❄"));
+    }
+  },true);
   const iconForCode = code => {
     if (code === 0) return "sun";
     if ([1,2].includes(code)) return "partly";
@@ -2522,7 +2580,7 @@ nav .logo:focus-visible {
         "latitude="+encodeURIComponent(lat)+
         "&longitude="+encodeURIComponent(lon)+
         "&current=temperature_2m,apparent_temperature,relative_humidity_2m,cloud_cover,wind_speed_10m,wind_gusts_10m,weather_code"+
-        "&hourly=temperature_2m,apparent_temperature,snow_depth,snowfall,precipitation,precipitation_probability,wind_speed_10m,wind_gusts_10m,cloud_cover,freezing_level_height,weather_code"+
+        "&hourly=temperature_2m,apparent_temperature,snow_depth,snowfall,rain,precipitation,precipitation_probability,wind_speed_10m,wind_gusts_10m,cloud_cover,freezing_level_height,weather_code"+
         "&daily=temperature_2m_max,temperature_2m_min,snowfall_sum,precipitation_sum,precipitation_probability_max,weather_code"+
         "&past_days=1&forecast_days=7&timezone=auto";
       const d=await J(url);

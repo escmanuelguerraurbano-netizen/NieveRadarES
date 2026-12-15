@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Radar de nieve en España: nevadas de las próximas horas, avisos por colores, mapa y previsión detallada de cualquier lugar.">
 <title>NieveRadar ES | Nieve en España</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cdefs%3E%3Cfilter id='blue'%3E%3CfeFlood flood-color='%2338bdf8' result='color'/%3E%3CfeComposite in='color' in2='SourceAlpha' operator='in'/%3E%3C/filter%3E%3C/defs%3E%3Cimage href='https://cdn-icons-png.flaticon.com/512/2504/2504907.png' width='48' height='48' preserveAspectRatio='xMidYMid meet' filter='url(%23blue)'/%3E%3C/svg%3E">
+<link rel="icon" type="image/png" href="https://cdn-icons-png.flaticon.com/512/2504/2504907.png">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
 <style>
 :root{--ac:#38bdf8;--ac2:#0284c7;--tx:#e6f1fb;--mu:#8fb0cf}
@@ -2517,7 +2517,7 @@ nav .logo:focus-visible {
 .logo:hover .snowflake-mark{transform:rotate(45deg);filter:brightness(0) saturate(100%) invert(65%) sepia(68%) saturate(1158%) hue-rotate(164deg) brightness(101%) contrast(101%)}
 .weather-svg.flaticon-snow{width:21px;height:21px;object-fit:contain;filter:brightness(0) invert(1)}
 .ski-weather-icon.flaticon-snow{width:20px;height:20px;object-fit:contain;filter:brightness(0) invert(1)}
-.settings-trigger{position:absolute;right:4%;top:10px;display:grid;place-items:center;width:40px;height:40px;flex:0 0 40px;padding:8px;border:1px solid rgba(255,255,255,.17);border-radius:12px;background:rgba(255,255,255,.07);transition:background .2s,transform .2s}
+.settings-trigger{position:relative;display:grid;place-items:center;width:40px;height:40px;flex:0 0 40px;margin-left:8px;padding:8px;border:1px solid rgba(255,255,255,.17);border-radius:12px;background:rgba(255,255,255,.07);transition:background .2s,transform .2s}
 .settings-trigger:hover{background:rgba(255,255,255,.16);transform:rotate(25deg)}
 .settings-trigger img{width:22px;height:22px;object-fit:contain;filter:brightness(0) invert(1)}
 .settings-panel{position:fixed;top:70px;right:12px;z-index:1100;width:min(310px,calc(100vw - 24px));max-height:calc(100vh - 90px);overflow-y:auto;padding:15px;border:1px solid rgba(255,255,255,.18);border-radius:17px;background:rgba(8,28,51,.97);box-shadow:0 18px 48px rgba(0,0,0,.4);backdrop-filter:blur(16px);transform-origin:top right;animation:settings-in .2s ease-out}
@@ -2527,7 +2527,11 @@ nav .logo:focus-visible {
 .settings-row select{width:142px;max-width:52%;padding:7px 8px;border:1px solid rgba(255,255,255,.2);border-radius:9px;background:#102d4b;color:#fff;font:inherit;font-size:12px}
 .settings-close{position:absolute;top:10px;right:10px;width:28px;height:28px;border-radius:9px;background:rgba(255,255,255,.08);color:#fff;font-size:19px}
 @keyframes settings-in{from{opacity:0;transform:translateY(-7px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
-@media(max-width:640px){.settings-trigger{right:14px;top:9px}.settings-panel{width:min(300px,calc(100vw - 20px));right:10px;max-height:calc(100vh - 80px);padding:13px}.settings-row{font-size:12px;padding:7px 0}.settings-row select{font-size:11px;width:136px;padding:6px 7px}}
+@media(max-width:640px){#nr-menu-toggle{margin-right:52px}.settings-trigger{position:absolute;top:9px;right:14px;margin:0;width:40px;min-height:40px}.settings-panel{width:min(300px,calc(100vw - 20px));right:10px;max-height:calc(100vh - 80px);padding:13px}.settings-row{font-size:12px;padding:7px 0}.settings-row select{font-size:11px;width:136px;padding:6px 7px}}
+.place-heading{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:2px 0 8px}
+.place-heading h2{margin:0;font-size:clamp(22px,4vw,28px)}
+.place-altitude{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border:1px solid rgba(125,211,252,.28);border-radius:999px;background:rgba(56,189,248,.12);color:#dff5ff;font-size:12px;font-weight:700}
+.place-altitude svg{width:15px;height:15px;color:#7dd3fc}
 @media(prefers-reduced-motion:reduce){nav button[data-t]::after,.snowflake-mark,.settings-trigger,.nr-cursor-flake{transition:none}.settings-panel{animation:none}}
 </style>
 <script id="nr-weather-summary-five-cards">
@@ -2641,7 +2645,7 @@ nav .logo:focus-visible {
     trigger.setAttribute("aria-label","Abrir ajustes");
     trigger.setAttribute("aria-expanded","false");
     trigger.setAttribute("aria-controls","nr-settings-panel");
-    trigger.innerHTML='<img src="https://cdn-icons-png.flaticon.com/512/2631/263100.png" alt="" aria-hidden="true">';
+    trigger.innerHTML='<img src="https://cdn-icons-png.flaticon.com/512/263/263100.png" alt="" aria-hidden="true">';
     const panel=document.createElement("section");
     panel.id="nr-settings-panel";
     panel.className="settings-panel";
@@ -2657,13 +2661,13 @@ nav .logo:focus-visible {
     ];
     panel.innerHTML=`<button class="settings-close" type="button" aria-label="Cerrar ajustes">×</button><h2>Ajustes</h2>`+
       options.map(([key,label,choices])=>`<label class="settings-row" for="nr-setting-${key}"><span>${label}</span><select id="nr-setting-${key}" data-setting="${key}">${choices.map(([value,text])=>`<option value="${value}">${text}</option>`).join("")}</select></label>`).join("");
-    nav.insertBefore(trigger,nav.firstChild);
+    nav.append(trigger);
     document.body.append(panel);
     const positionPanel=()=>{
       const rect=trigger.getBoundingClientRect();
       panel.style.top=`${Math.max(8,Math.min(window.innerHeight-panel.offsetHeight-8,rect.bottom+8))}px`;
       panel.style.left="auto";
-      panel.style.right=`${Math.max(10,window.innerWidth-rect.right)}px`;
+      panel.style.right=`${Math.min(window.innerWidth-panel.offsetWidth-10,Math.max(10,window.innerWidth-rect.right))}px`;
     };
     positionPanel();
     panel.querySelectorAll("[data-setting]").forEach(select=>{
@@ -2729,7 +2733,7 @@ nav .logo:focus-visible {
       const precipitationLabel=snow24>0.1?"Probabilidad de precipitación":"Probabilidad de lluvia";
       box.innerHTML=`
         <div class="rg" style="margin-top:20px">${region||"PREVISIÓN METEOROLÓGICA"}</div>
-        <h2 style="margin:2px 0 8px">${nombre}</h2>
+        <div class="place-heading"><h2>${nombre}</h2>${elevation==null?"":`<span class="place-altitude">${window.nrSvg("mountain","")} Altitud: <span data-unit-type="altitude" data-raw="${elevation}">${formatAltitude(elevation)}</span></span>`}</div>
         <p class="mu">Previsión meteorológica en la zona seleccionada.</p>
         <div class="nr-weather-now">${conditionIcon}<div><strong>${conditionText} · <span data-unit-type="temperature" data-raw="${c.temperature_2m}">${formatTemperature(c.temperature_2m)}</span></strong><span>Ahora mismo en la hora local del lugar</span></div></div>
         <section class="weather-panel">
@@ -2740,7 +2744,6 @@ nav .logo:focus-visible {
             ${metric("wind","Viento",`<span data-unit-type="wind" data-raw="${c.wind_speed_10m}">${formatWind(c.wind_speed_10m)}</span>`)}
             ${metric("rain",precipitationLabel,probability+"%")}
             ${metric("cloud","Nubosidad",c.cloud_cover+"%")}
-            ${metric("mountain","Altitud del lugar",elevation==null?"N/D":`<span data-unit-type="altitude" data-raw="${elevation}">${formatAltitude(elevation)}</span>`)}
             ${metric("snow","Cota de nieve estimada",freezing==null?"N/D":`<span data-unit-type="altitude" data-raw="${Math.round(freezing/10)*10}">${formatAltitude(Math.round(freezing/10)*10)}</span>`)}
           </div>
           <p class="mu" style="margin:10px 2px 0;font-size:12px">La cota es orientativa: se estima a partir de la altitud del nivel de 0 °C y no indica exactamente dónde está nevando.</p>

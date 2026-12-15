@@ -1467,7 +1467,8 @@ cargar();
   background: rgba(56,189,248,.13);
 }
 
-.weather-summary-icon svg {
+.weather-summary-icon svg,
+.weather-summary-icon img {
   width: 20px;
   height: 20px;
 }
@@ -2514,6 +2515,8 @@ nav .logo:focus-visible {
 .logo{display:flex;align-items:center;gap:8px}
 .snowflake-mark{width:26px;height:26px;flex:0 0 26px;object-fit:contain;filter:brightness(0) invert(1);transition:transform .45s ease,filter .2s}
 .logo:hover .snowflake-mark{transform:rotate(45deg);filter:brightness(0) saturate(100%) invert(65%) sepia(68%) saturate(1158%) hue-rotate(164deg) brightness(101%) contrast(101%)}
+.weather-svg.flaticon-snow{width:21px;height:21px;object-fit:contain;filter:brightness(0) invert(1)}
+.ski-weather-icon.flaticon-snow{width:20px;height:20px;object-fit:contain;filter:brightness(0) invert(1)}
 .settings-trigger{position:absolute;right:4%;top:10px;display:grid;place-items:center;width:40px;height:40px;flex:0 0 40px;padding:8px;border:1px solid rgba(255,255,255,.17);border-radius:12px;background:rgba(255,255,255,.07);transition:background .2s,transform .2s}
 .settings-trigger:hover{background:rgba(255,255,255,.16);transform:rotate(25deg)}
 .settings-trigger img{width:22px;height:22px;object-fit:contain;filter:brightness(0) invert(1)}
@@ -2541,7 +2544,9 @@ nav .logo:focus-visible {
     wind:'<path d="M3 8h13a3 3 0 1 0-3-3M2 12h17a3 3 0 1 1-3 3M4 16h7"/>'
   };
   const svg = window.nrSvg = (name, cls="nr-weather-icon") =>
-    `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${nrIconPaths[name] || nrIconPaths.cloud}</svg>`;
+    name==="snow"
+      ? `<img class="flaticon-snow ${cls}" src="https://cdn-icons-png.flaticon.com/512/2504/2504907.png" alt="" aria-hidden="true">`
+      : `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${nrIconPaths[name] || nrIconPaths.cloud}</svg>`;
   const defaultPreferences={temperature:"C",wind:"kmh",clock:"24",precipitation:"mm",snow:"cm",altitude:"m"};
   let preferences={...defaultPreferences};
   try {
@@ -2709,6 +2714,7 @@ nav .logo:focus-visible {
         "&past_days=1&forecast_days=7&timezone=auto";
       const d=await J(url);
       const c=d.current,H=d.hourly;
+      const elevation=d.elevation;
       const times=H.time||[];
       let start=times.indexOf(c.time);
       if(start<0) start=Math.max(0,times.findIndex(t=>t>=c.time));
@@ -2732,9 +2738,9 @@ nav .logo:focus-visible {
             ${metric("thermometer","Temperatura",`<span data-unit-type="temperature" data-raw="${c.temperature_2m}">${formatTemperature(c.temperature_2m)}</span>`)}
             ${metric("thermometer","Sensación térmica",`<span data-unit-type="temperature" data-raw="${c.apparent_temperature}">${formatTemperature(c.apparent_temperature)}</span>`)}
             ${metric("wind","Viento",`<span data-unit-type="wind" data-raw="${c.wind_speed_10m}">${formatWind(c.wind_speed_10m)}</span>`)}
-            ${metric("wind","Rachas",`<span data-unit-type="wind" data-raw="${c.wind_gusts_10m}">${formatWind(c.wind_gusts_10m)}</span>`)}
             ${metric("rain",precipitationLabel,probability+"%")}
             ${metric("cloud","Nubosidad",c.cloud_cover+"%")}
+            ${metric("mountain","Altitud del lugar",elevation==null?"N/D":`<span data-unit-type="altitude" data-raw="${elevation}">${formatAltitude(elevation)}</span>`)}
             ${metric("snow","Cota de nieve estimada",freezing==null?"N/D":`<span data-unit-type="altitude" data-raw="${Math.round(freezing/10)*10}">${formatAltitude(Math.round(freezing/10)*10)}</span>`)}
           </div>
           <p class="mu" style="margin:10px 2px 0;font-size:12px">La cota es orientativa: se estima a partir de la altitud del nivel de 0 °C y no indica exactamente dónde está nevando.</p>

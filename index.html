@@ -260,7 +260,7 @@ function pick(k){const p=G[k];$("#sg").style.display="none";ver(p.latitude,p.lon
 function loc(){if(!navigator.geolocation)return;navigator.geolocation.getCurrentPosition(p=>ver(p.coords.latitude,p.coords.longitude,"Mi ubicación",""),()=>alert("No se pudo obtener tu ubicación. Revisa los permisos del navegador."))}
 
 /* Detalle de un lugar */
-async function ver(lat,lon,n,r){async function ver(lat,lon,n,r){
+async function ver(lat,lon,n,r){
   go("lugar");
   const b=$("#lg2");
   b.innerHTML='<p class="mu" style="margin-top:20px">Cargando previsión...</p>';
@@ -358,7 +358,6 @@ async function ver(lat,lon,n,r){async function ver(lat,lon,n,r){
   } catch(e) {
     b.innerHTML='<p class="mu" style="margin-top:20px">No se pudo cargar este lugar ('+e.message+').</p>';
   }
-}
 }
 
 const SR={temp:{n:"Temperatura",k:"temperature_2m",u:"°C",c:"#fb923c",t:"l"},sens:{n:"Sensación térmica",k:"apparent_temperature",u:"°C",c:"#f472b6",t:"l"},nieve:{n:"Nieve",k:"snowfall",u:"cm",c:"#7dd3fc",t:"b"},prec:{n:"Precipitación",k:"precipitation",u:"mm",c:"#3b82f6",t:"b"},prob:{n:"Probabilidad de lluvia o nieve",k:"precipitation_probability",u:"%",c:"#c4b5fd",t:"l"},viento:{n:"Viento",k:"wind_speed_10m",u:"km/h",c:"#4ade80",t:"l"},rachas:{n:"Rachas",k:"wind_gusts_10m",u:"km/h",c:"#facc15",t:"l"},nubes:{n:"Nubosidad",k:"cloud_cover",u:"%",c:"#94a3b8",t:"l"}};
@@ -2013,7 +2012,7 @@ nav button:focus-visible,
     thermometer:'<path d="M14 14.8V5a3 3 0 0 0-6 0v9.8a5 5 0 1 0 6 0Z"/><path d="M11 11v7"/>',
     wind:'<path d="M3 8h13a3 3 0 1 0-3-3M2 12h17a3 3 0 1 1-3 3M4 16h7"/>'
   };
-  const svg = (name,cls="nr-weather-icon") =>
+  const svg = window.nrSvg = (name,cls="nr-weather-icon") =>
     `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name] || paths.cloud}</svg>`;
   const iconForCode = code => {
     if (code === 0) return "sun";
@@ -2273,9 +2272,9 @@ nav button:focus-visible,
       const snow24=(H.snowfall||[]).slice(start,start+24).reduce((a,v)=>a+(v||0),0);
       const probability=Math.max(0,...(H.precipitation_probability||[]).slice(start,start+24).filter(v=>v!=null));
       const freezing=H.freezing_level_height?.[start];
-      const conditionIcon=svg(iconForCode(c.weather_code));
+      const conditionIcon=window.nrSvg(iconForCode(c.weather_code));
       const conditionText=({0:"Despejado",1:"Mayormente despejado",2:"Parcialmente nuboso",3:"Cubierto",45:"Niebla",48:"Niebla",51:"Llovizna",53:"Llovizna",55:"Llovizna",61:"Lluvia",63:"Lluvia",65:"Lluvia intensa",71:"Nevada",73:"Nevada",75:"Nevada intensa",80:"Chubascos",81:"Chubascos",82:"Chubascos intensos",85:"Chubascos de nieve",86:"Chubascos de nieve",95:"Tormenta",96:"Tormenta",99:"Tormenta"})[c.weather_code] || "Condiciones actuales";
-      const icon = key => svg(key,"weather-svg");
+      const icon = key => window.nrSvg(key,"weather-svg");
       const metric=(ico,label,value)=>`<div class="weather-summary-card"><div class="weather-summary-top"><span class="weather-summary-icon">${icon(ico)}</span><span>${label}</span></div><div class="weather-summary-value">${value}</div></div>`;
 
       box.innerHTML=`
@@ -2313,7 +2312,7 @@ nav button:focus-visible,
             const dayName=new Intl.DateTimeFormat("es-ES",{weekday:"short",day:"numeric"}).format(dayDate);
             return `<div class="forecast-day">
               <div class="forecast-date">${dayName}</div>
-              <div style="display:flex;align-items:center;gap:8px;margin:10px 0">${svg(iconName)}<div class="forecast-temp" style="margin:0">${Math.round(d.daily.temperature_2m_max[k])}° <span>${Math.round(d.daily.temperature_2m_min[k])}°</span></div></div>
+              <div style="display:flex;align-items:center;gap:8px;margin:10px 0">${window.nrSvg(iconName)}<div class="forecast-temp" style="margin:0">${Math.round(d.daily.temperature_2m_max[k])}° <span>${Math.round(d.daily.temperature_2m_min[k])}°</span></div></div>
               <div class="forecast-line"></div>
               <div class="forecast-info">
                 <span>${icon("snow")} Nieve: ${Number(d.daily.snowfall_sum[k]||0).toFixed(1)} cm</span>
@@ -2346,9 +2345,9 @@ nav button:focus-visible,
         <div class="rg">${d.e[1]}</div>
         <h3>${d.e[0]}</h3>
         <div class="ski-weather">
-          <div><span class="mu">${svg("thermometer","ski-weather-icon")} Temperatura</span><strong>${d.t}°C</strong></div>
-          <div><span class="mu">${svg("snow","ski-weather-icon")} Nieve acumulada</span><strong>${d.cm} cm</strong></div>
-          <div><span class="mu">${svg("snow","ski-weather-icon")} Nieve prevista 24 h</span><strong>+${d.s} cm</strong></div>
+          <div><span class="mu">${window.nrSvg("thermometer","ski-weather-icon")} Temperatura</span><strong>${d.t}°C</strong></div>
+          <div><span class="mu">${window.nrSvg("snow","ski-weather-icon")} Nieve acumulada</span><strong>${d.cm} cm</strong></div>
+          <div><span class="mu">${window.nrSvg("snow","ski-weather-icon")} Nieve prevista 24 h</span><strong>+${d.s} cm</strong></div>
         </div>
         <div class="ski-status"><span class="ski-dot"></span>Estado de pistas: pendiente de consultar</div>
         <button class="bt" type="button" data-ski="${d.e[0]}">Consultar previsión meteorológica</button>
@@ -2501,7 +2500,7 @@ nav .logo:focus-visible {
     thermometer:'<path d="M14 14.8V5a3 3 0 0 0-6 0v9.8a5 5 0 1 0 6 0Z"/><path d="M11 11v7"/>',
     wind:'<path d="M3 8h13a3 3 0 1 0-3-3M2 12h17a3 3 0 1 1-3 3M4 16h7"/>'
   };
-  const svg = (name, cls="nr-weather-icon") =>
+  const svg = window.nrSvg = (name, cls="nr-weather-icon") =>
     `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${nrIconPaths[name] || nrIconPaths.cloud}</svg>`;
   const iconForCode = code => {
     if (code === 0) return "sun";
@@ -2535,9 +2534,9 @@ nav .logo:focus-visible {
       const snow24=(H.snowfall||[]).slice(start,start+24).reduce((a,v)=>a+(v||0),0);
       const probability=Math.max(0,...(H.precipitation_probability||[]).slice(start,start+24).filter(v=>v!=null));
       const freezing=H.freezing_level_height?.[start];
-      const conditionIcon=svg(iconForCode(c.weather_code));
+      const conditionIcon=window.nrSvg(iconForCode(c.weather_code));
       const conditionText=({0:"Despejado",1:"Mayormente despejado",2:"Parcialmente nuboso",3:"Cubierto",45:"Niebla",48:"Niebla",51:"Llovizna",53:"Llovizna",55:"Llovizna",61:"Lluvia",63:"Lluvia",65:"Lluvia intensa",71:"Nevada",73:"Nevada",75:"Nevada intensa",80:"Chubascos",81:"Chubascos",82:"Chubascos intensos",85:"Chubascos de nieve",86:"Chubascos de nieve",95:"Tormenta",96:"Tormenta",99:"Tormenta"})[c.weather_code]||"Condiciones actuales";
-      const icon=key=>svg(key,"weather-svg");
+      const icon=key=>window.nrSvg(key,"weather-svg");
       const metric=(ico,label,value)=>`<div class="weather-summary-card"><div class="weather-summary-top"><span class="weather-summary-icon">${icon(ico)}</span><span>${label}</span></div><div class="weather-summary-value">${value}</div></div>`;
       const precipitationLabel=snow24>0.1?"Probabilidad de precipitación":"Probabilidad de lluvia";
       box.innerHTML=`
@@ -2571,7 +2570,7 @@ nav .logo:focus-visible {
             const dayName=new Intl.DateTimeFormat("es-ES",{weekday:"short",day:"numeric"}).format(dayDate);
             return `<div class="forecast-day">
               <div class="forecast-date">${dayName}</div>
-              <div style="display:flex;align-items:center;gap:8px;margin:10px 0">${svg(iconForCode(code))}<div class="forecast-temp" style="margin:0">${Math.round(d.daily.temperature_2m_max[k])}° <span>${Math.round(d.daily.temperature_2m_min[k])}°</span></div></div>
+              <div style="display:flex;align-items:center;gap:8px;margin:10px 0">${window.nrSvg(iconForCode(code))}<div class="forecast-temp" style="margin:0">${Math.round(d.daily.temperature_2m_max[k])}° <span>${Math.round(d.daily.temperature_2m_min[k])}°</span></div></div>
               <div class="forecast-line"></div>
               <div class="forecast-info">
                 <span>${icon("snow")} Nieve: ${Number(d.daily.snowfall_sum[k]||0).toFixed(1)} cm</span>

@@ -1,0 +1,2483 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Radar de nieve en España: nevadas de las próximas horas, avisos por colores, mapa y previsión detallada de cualquier lugar.">
+<title>NieveRadar ES | Nieve en España</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<style>
+:root{--ac:#38bdf8;--ac2:#0284c7;--tx:#e6f1fb;--mu:#8fb0cf}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:15px/1.5 "Avenir Next","Trebuchet MS",system-ui,sans-serif;background:linear-gradient(180deg,#07182e,#0b3a66 60%,#0e4c8a) fixed;color:var(--tx);min-height:100vh}
+button{border:0;cursor:pointer;font:inherit}
+#nv{position:fixed;inset:0;pointer-events:none;z-index:1}
+nav{position:sticky;top:0;z-index:1000;display:flex;align-items:center;gap:4px;padding:10px 4%;background:rgba(7,24,46,.82);backdrop-filter:blur(12px);border-bottom:1px solid rgba(56,189,248,.2);overflow-x:auto}
+.logo{font-weight:900;font-size:20px;color:var(--ac);margin-right:auto;white-space:nowrap;letter-spacing:-.5px}
+nav button{background:none;color:var(--mu);padding:8px 14px;border-radius:10px;font-weight:700;white-space:nowrap}
+nav button.on{background:rgba(56,189,248,.2);color:#fff}
+.tab{position:relative;z-index:2;max-width:1150px;margin:0 auto;padding:22px 18px 50px}
+.hero{border-radius:28px;overflow:hidden;position:relative;padding:64px 22px 120px;text-align:center;background:linear-gradient(180deg,#0f5fa8,#1d7fd1 55%,#7cc4f0) center/cover}
+.hero svg{position:absolute;bottom:-1px;left:0;width:100%;height:44%}
+.hero>div,.hero>h1,.hero>p{position:relative;z-index:3}
+h1{font-size:clamp(38px,8vw,72px);font-weight:900;letter-spacing:-3px;line-height:1;margin-bottom:12px;color:#0b4f9c;text-shadow:0 2px 18px rgba(255,255,255,.85)}
+.hero p{max-width:520px;margin:0 auto;color:#1e4a7a;font-weight:600;font-size:17px}
+.bx{display:flex;gap:8px;max-width:580px;margin:26px auto 0!important;background:#fff;padding:7px;border-radius:18px;box-shadow:0 14px 34px rgba(0,0,0,.3);position:relative}
+.bx input{flex:1;border:0;outline:0;padding:10px 12px;font-size:16px;color:#0f172a;background:none;min-width:0}
+.bt{background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff;padding:11px 18px;border-radius:13px;font-weight:700}
+.bt.s{background:#e0f2fe;color:#0369a1}
+#sg{position:absolute;top:100%;left:0;right:0;background:#fff;border-radius:14px;margin-top:6px;text-align:left;overflow:hidden;color:#0f172a;display:none;box-shadow:0 14px 30px rgba(0,0,0,.25)}
+#sg div{padding:10px 16px;cursor:pointer}#sg div:hover{background:#e0f2fe}
+h2{font-size:23px;margin:30px 0 14px;font-weight:800;letter-spacing:-.5px}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.g.t{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.cd{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.13);border-radius:20px;padding:18px;backdrop-filter:blur(8px);position:relative}
+.cd.k{cursor:pointer;transition:transform .2s,border-color .2s}.cd.k:hover{transform:translateY(-4px);border-color:var(--ac)}
+.rg{font-size:12px;color:var(--ac);font-weight:700}
+.cd h3{font-size:20px;margin:2px 0 8px;padding-right:96px}
+.big{font-size:38px;font-weight:900;line-height:1}
+.mu{color:var(--mu);font-size:13px}
+.ch,.pill{font-size:12px;font-weight:800;padding:3px 11px;border-radius:20px;color:#0b1220}
+.ch{position:absolute;top:16px;right:14px}
+.pill{display:inline-block;margin:0 8px 8px 0}
+.bar{height:8px;background:rgba(255,255,255,.12);border-radius:9px;overflow:hidden;margin:10px 0}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--ac),#fff);border-radius:9px}
+.row{display:flex;justify-content:space-between;gap:8px;font-size:13px;border-top:1px solid rgba(255,255,255,.1);padding-top:10px}
+.row span{display:block;color:var(--mu);font-size:11px}
+.rkr{display:grid;grid-template-columns:26px 135px 1fr 72px;align-items:center;gap:10px;margin:9px 0}
+.rkr .bar{margin:0}.rkr em{font-style:normal;font-weight:800;text-align:right}
+.sc{overflow-x:auto}
+#hm{border-spacing:3px;border-collapse:separate;font-size:11px}
+#hm th{font-weight:600;color:var(--mu);text-align:left;white-space:nowrap;padding-right:8px}
+#hm td{min-width:28px;height:26px;border-radius:6px}
+#mp,#mpa{height:540px;border-radius:24px;border:3px solid rgba(255,255,255,.85);isolation:isolate;background:#12385f}
+canvas#cv{display:block;max-width:100%}
+a{color:var(--ac)}
+footer{position:relative;z-index:2;text-align:center;padding:28px;color:var(--mu);font-size:13px}
+@media(max-width:640px){.rkr{grid-template-columns:22px 100px 1fr 62px}#mp,#mpa{height:420px}.hero{padding-bottom:100px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.chip{background:rgba(255,255,255,.08);color:var(--mu);padding:6px 13px;border-radius:20px;font-size:13px;font-weight:700;margin:0 6px 8px 0;border:1px solid transparent;transition:all .2s}
+.chip.on{color:#fff;border-color:var(--c);background:color-mix(in srgb,var(--c) 30%,transparent)}
+#cv{touch-action:pan-y;cursor:crosshair}
+.pod{padding-top:24px}.pos{position:absolute;top:8px;right:18px;font-size:54px;font-weight:900;color:rgba(56,189,248,.28);line-height:1}
+.dst.pl::after{content:"";position:absolute;top:18px;right:18px;width:10px;height:10px;border-radius:50%;background:#fff;animation:pu 1.6s infinite}
+.bar i{animation:gr 1.1s ease-out}
+.g>.cd{animation:up .55s backwards}
+@keyframes gr{from{width:0}}
+@keyframes up{from{opacity:0;transform:translateY(14px)}}
+@keyframes pu{0%{box-shadow:0 0 0 0 rgba(255,255,255,.8)}100%{box-shadow:0 0 0 14px rgba(255,255,255,0)}}
+</style>
+</head>
+<body>
+<canvas id="nv"></canvas>
+<nav>
+  <div class="logo">NieveRadar ES</div>
+  <button data-t="inicio">Inicio</button><button data-t="estaciones">Estaciones de esquí</button><button data-t="ahora">Próximas horas</button><button data-t="avisos">Avisos</button><button data-t="mapa">Mapa</button><button data-t="lugar">Detalle</button>
+</nav>
+<main>
+<section class="tab" id="inicio">
+  <div class="hero" id="hero">
+    <h1>NieveRadar ES</h1>
+    <p>Qué nieva hoy en España: busca cualquier pueblo y mira cuánta nieve hay, cuánta va a caer y a qué hora.</p>
+    <div class="bx"><input id="q" placeholder="Prueba con Vielha, Jaca o Granada" autocomplete="off"><button class="bt s" onclick="loc()">Mi ubicación</button><button class="bt" onclick="G[0]&&pick(0)">Buscar</button><div id="sg"></div></div>
+    <svg viewBox="0 0 1200 260" preserveAspectRatio="none"><path d="M0 260V150L120 70l90 80 110-110 130 140 90-60 140 100 120-120 150 130 90-70 150 120V260z" fill="#e8f4fd"/><path d="M0 260V200l140-70 120 90 130-100 150 110 120-60 140 90 130-80 150 100 120-50V260z" fill="#0b3a66"/></svg>
+  </div>
+  <h2>Dónde hay más nieve acumulada ahora mismo</h2>
+  <div class="g" id="top3"></div>
+  <h2>Lo que destaca hoy</h2>
+  <div class="g" id="dest"></div>
+  <h2>Estaciones y puntos de montaña</h2>
+  <div class="g" id="gi"><p class="mu">Cargando datos en tiempo real...</p></div>
+</section>
+
+<section class="tab" id="ahora" hidden>
+  <h2 style="margin-top:6px">Dónde más nieva en las próximas 24 horas</h2>
+  <div class="cd" id="rk"></div>
+  <h2>Hora a hora: las próximas 12 horas</h2>
+  <div class="cd"><div class="sc"><table id="hm"></table></div>
+  <p class="mu" style="margin-top:10px">Cuanto más claro, más nieve cae esa hora. Pasa el ratón por una casilla para ver los centímetros.</p></div>
+</section><section class="tab" id="estaciones" hidden>
+  <div class="ski-heading">
+    <span class="rg">NIEVERADAR ES · INFORMACIÓN DE MONTAÑA</span>
+    <h2>Estaciones de esquí</h2>
+    <p class="mu">
+      Consulta las condiciones meteorológicas de las principales estaciones de España.
+    </p>
+  </div>
+
+  <div id="ski-list">
+    <p class="mu">Cargando estaciones...</p>
+  </div>
+
+  <p class="mu ski-note">
+    Los datos meteorológicos proceden de Open-Meteo. El estado de apertura de las pistas
+    necesita una fuente específica de información de cada estación.
+  </p>
+</section>
+
+<section class="tab" id="avisos" hidden>
+  <h2 style="margin-top:6px">Avisos por nevada</h2>
+  <div id="lg"></div>
+  <h2>Mapa por provincias</h2>
+  <div id="mpa"></div><p class="mu" id="mpn" style="margin:10px 0 0"></p>
+  <h2>Aviso por estación</h2>
+  <div class="g" id="av"></div>
+  <p class="mu" style="margin-top:18px">Son avisos estimados por NieveRadar con la previsión de nieve en 24 horas y las rachas de viento (amarillo desde 5 cm, naranja desde 15 cm, rojo desde 30 cm; el viento fuerte sube un nivel). No son los avisos oficiales: <a href="https://www.aemet.es/es/eltiempo/prediccion/avisos" target="_blank" rel="noopener">consúltalos en AEMET</a>.</p>
+</section>
+
+<section class="tab" id="mapa" hidden>
+  <h2 style="margin-top:6px">Mapa de nevadas</h2>
+  <p class="mu" style="margin-bottom:12px">El color indica el nivel de aviso y el tamaño, la nieve prevista. Toca cualquier punto del mapa para ver su previsión.</p>
+  <div id="mp"></div>
+</section>
+
+<section class="tab" id="lugar" hidden>
+  <div id="lg2"><p class="mu" style="margin-top:20px">Busca un lugar en Inicio o toca un punto del mapa para ver aquí su previsión completa.</p></div>
+</section>
+</main>
+<footer>Datos de Open-Meteo y AEMET OpenData. Mapa &copy; OpenStreetMap.</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/topojson-client/3.1.0/topojson-client.min.js"></script>
+<script>
+/* ===== CONFIGURACIÓN: pega tus claves entre las comillas, en una sola línea ===== */
+const AEMET_KEY = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJlc2NtYW51ZWxndWVycmF1cmJhbm9AZ21haWwuY29tIiwianRpIjoiOTM5MzRhODgtNDU2NS00MmM5LTljZmQtMDUyZTA1ODVkOGI3IiwiZXhwIjoxODA1OTAwMzU1LCJpc3MiOiJBRU1FVCIsImlhdCI6MTc5NzI2MDM1NSwidXNlcklkIjoiOTM5MzRhODgtNDU2NS00MmM5LTljZmQtMDUyZTA1ODVkOGI3Iiwicm9sZSI6IiJ9.NNfe4aU1h-FfTrONaBSk9aljmcyC7MrUAKIDm8XrUxE";   // clave de AEMET OpenData (observación oficial en la pestaña Detalle)
+const CARTO_KEY = "cb1_5q5b_1_4f6b12aee29d52005c6f4e09";   // clave gratuita de CARTO (si está vacía, el mapa usa OpenStreetMap)
+const HERO_IMG  = "https://images.unsplash.com/photo-1706480883949-797b813aab17?fm=jpg&q=60&w=3000&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D";   // opcional: URL de una foto para el fondo de la portada
+
+const E=[["Sierra Nevada","Granada",37.09,-3.39],["Baqueira Beret","Lleida",42.70,0.93],["Formigal","Huesca",42.77,-0.36],["Candanchú","Huesca",42.79,-0.53],["Astún","Huesca",42.79,-0.52],["Cerler","Huesca",42.58,0.54],["La Molina","Girona",42.34,1.94],["Navacerrada","Madrid",40.78,-4.01],["Javalambre","Teruel",40.04,-1.01],["Valdezcaray","La Rioja",42.25,-2.97],["San Isidro","León",43.05,-5.38],["Alto Campoo","Cantabria",43.00,-4.38]];
+const NV=["Sin aviso","Nivel amarillo","Nivel naranja","Nivel rojo"],NM=["Tranquilo","Precaución","Importante","Extremo"],CL=["#22c55e","#eab308","#f97316","#ef4444"];
+const OM="https://api.open-meteo.com/v1/forecast?";
+const $=s=>document.querySelector(s),J=u=>fetch(u).then(r=>{if(!r.ok)throw Error(r.status);return r.json()}),h0=()=>new Date().getHours();
+let D=[],G=[],map,mk=[],tm;
+if(HERO_IMG)$("#hero").style.backgroundImage="url('"+HERO_IMG+"')";
+
+/* Pestañas */
+function go(t){document.querySelectorAll(".tab").forEach(s=>s.hidden=s.id!=t);document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.t==t));if(t=="mapa"&&map)setTimeout(()=>map.invalidateSize(),60);if(t=="avisos")avMapa();scrollTo(0,0)}
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>go(b.dataset.t));
+
+/* Nieve cayendo */
+(()=>{const c=$("#nv"),x=c.getContext("2d");if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;let W,H;const rs=()=>{W=c.width=innerWidth;H=c.height=innerHeight};rs();addEventListener("resize",rs);
+const F=Array.from({length:110},()=>({x:Math.random()*W,y:Math.random()*H,r:Math.random()*2.6+.6,v:Math.random()+.4,s:Math.random()*6}));
+(function a(){x.clearRect(0,0,W,H);x.fillStyle="rgba(255,255,255,.8)";F.forEach(f=>{f.y+=f.v;f.s+=.01;f.x+=Math.sin(f.s)*.5;if(f.y>H){f.y=-5;f.x=Math.random()*W}x.beginPath();x.arc(f.x,f.y,f.r,0,7);x.fill()});requestAnimationFrame(a)})()})();
+
+/* Nivel de aviso estimado */
+const lvl=(s,g)=>{let n=s>=30?3:s>=15?2:s>=5?1:0;if(g>=90&&s>=5)n=Math.min(3,n+1);return n};
+
+/* Datos de todas las estaciones en una sola llamada */
+async function cargar(){
+  try{
+    const r=await J(OM+"latitude="+E.map(e=>e[2])+"&longitude="+E.map(e=>e[3])+"&current=temperature_2m,snow_depth&hourly=snowfall,precipitation_probability,wind_gusts_10m,freezing_level_height&forecast_days=2&timezone=auto"),a=Array.isArray(r)?r:[r],i=h0();
+    D=a.map((d,k)=>{const sl=x=>d.hourly[x].slice(i,i+24),sn=sl("snowfall"),s=sn.reduce((p,c)=>p+(c||0),0),g=Math.max(0,...sl("wind_gusts_10m")),f=d.hourly.freezing_level_height[i];
+      return{e:E[k],cm:Math.round((d.current.snow_depth||0)*100),t:Math.round(d.current.temperature_2m),s:+s.toFixed(1),p:Math.max(0,...sl("precipitation_probability")),g:Math.round(g),cota:f==null?"N/D":Math.round(f/10)*10,h:sn.slice(0,12),n:lvl(s,g)}});
+    pintar();
+  }catch(e){$("#gi").innerHTML='<p class="mu">No se pudieron cargar los datos ('+e.message+'). Recarga la página.</p>'}
+}
+function inicioExtra(){
+  const t=[...D].filter(d=>d.cm>0).sort((a,b)=>b.cm-a.cm).slice(0,3);
+  $("#top3").innerHTML=t.length?t.map((d,j)=>`<div class="cd k pod" onclick="${abre(d)}"><span class="pos">${j+1}</span><div class="rg">${d.e[1]}</div><h3 style="padding:0">${d.e[0]}</h3><div class="big"><span class="cnt" data-v="${d.cm}">0</span> cm</div><div class="mu">de nieve acumulada</div><div class="bar"><i style="width:${d.cm/t[0].cm*100}%"></i></div></div>`).join(""):'<p class="mu">Ahora mismo no hay datos de nieve acumulada en ninguna estación.</p>';
+  const L=[],n=D.filter(d=>d.h[0]>0),a=[...D].sort((x,y)=>y.n-x.n||y.s-x.s)[0],f=[...D].sort((x,y)=>y.s-x.s)[0],c=[...D].sort((x,y)=>x.t-y.t)[0],w=[...D].sort((x,y)=>y.g-x.g)[0];
+  if(n.length)L.push(["#38bdf8","Nevando ahora",n.length+(n.length>1?" puntos":" punto"),n.map(d=>d.e[0]).slice(0,4).join(", "),1]);
+  if(a&&a.n>0)L.push([CL[a.n],NV[a.n],a.e[0],"El aviso más alto de hoy: +"+a.s+" cm y rachas de "+a.g+" km/h",1,a]);
+  if(f&&f.s>0)L.push(["#a5f3fc","Mayor nevada prevista",f.e[0],"+"+f.s+" cm en las próximas 24 horas",0,f]);
+  if(c)L.push(["#93c5fd","El punto más frío",c.t+"°C",c.e[0],0,c]);
+  if(w&&w.g>=40)L.push(["#c4b5fd","El más ventoso",w.g+" km/h",w.e[0]+", rachas máximas",0,w]);
+  $("#dest").innerHTML=L.map(x=>`<div class="cd dst${x[4]?" pl":""}${x[5]?" k":""}" style="border-left:6px solid ${x[0]}"${x[5]?` onclick="${abre(x[5])}"`:""}><div class="rg">${x[1]}</div><div class="big" style="font-size:26px;margin:4px 0">${x[2]}</div><div class="mu">${x[3]}</div></div>`).join("")||'<p class="mu">Hoy no hay nada especial que destacar.</p>';
+}
+function contar(){document.querySelectorAll(".cnt").forEach(e=>{const v=+e.dataset.v,t0=performance.now();(function f(t){const p=Math.min(1,(t-t0)/900);e.textContent=Math.round(v*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(f)})(t0)})}
+const abre=d=>`ver(${d.e[2]},${d.e[3]},'${d.e[0]}','${d.e[1]}')`;
+function pintar(){inicioExtra();
+  $("#gi").innerHTML=D.map(d=>`<div class="cd k" onclick="${abre(d)}"><span class="ch" style="background:${CL[d.n]}">${NM[d.n]}</span><div class="rg">${d.e[1]}</div><h3>${d.e[0]}</h3><div class="big"><span class="cnt" data-v="${d.cm}">0</span> cm</div><div class="mu">Espesor acumulado, ${d.t}°C, cota ${d.cota} m</div><div class="bar"><i style="width:${Math.min(d.cm,150)/1.5}%"></i></div><div class="row"><div><span>Nieve 24 h</span><b>+${d.s} cm</b></div><div><span>Probabilidad</span><b>${d.p}%</b></div><div><span>Rachas</span><b>${d.g} km/h</b></div></div></div>`).join("");
+  const o=[...D].sort((a,b)=>b.s-a.s||b.cm-a.cm),m=Math.max(1,o[0].s);
+  $("#rk").innerHTML=o.map((d,j)=>`<div class="rkr"><b>${j+1}</b><span>${d.e[0]}</span><div class="bar"><i style="width:${d.s/m*100}%;background:${CL[d.n]}"></i></div><em>+${d.s} cm</em></div>`).join("");
+  const c=v=>v<=0?"rgba(255,255,255,.07)":v<.5?"#1e6fb8":v<1.5?"#38bdf8":v<3?"#a5f3fc":"#fff";
+  $("#hm").innerHTML="<tr><th></th>"+Array.from({length:12},(_,j)=>`<th>${(h0()+j)%24}h</th>`).join("")+"</tr>"+o.map(d=>`<tr><th>${d.e[0]}</th>`+d.h.map(v=>`<td style="background:${c(v)}" title="${v} cm"></td>`).join("")+"</tr>").join("");
+  $("#lg").innerHTML=[3,2,1,0].map(n=>`<span class="pill" style="background:${CL[n]}">${NV[n]}: ${D.filter(d=>d.n==n).length}</span>`).join("");
+  $("#av").innerHTML=o.sort((a,b)=>b.n-a.n||b.s-a.s).map(d=>`<div class="cd k" style="border-left:6px solid ${CL[d.n]}" onclick="${abre(d)}"><span class="ch" style="background:${CL[d.n]}">${NV[d.n]}</span><div class="rg">${d.e[1]}</div><h3>${d.e[0]}</h3><p class="mu">Nevada prevista en 24 h: <b>+${d.s} cm</b><br>Rachas de hasta ${d.g} km/h<br>Probabilidad de precipitación: ${d.p}%<br>Cota de nieve: ${d.cota} m</p></div>`).join("");
+  renderEstaciones();
+marcar();
+contar();
+}
+
+/* ===== ESTACIONES DE ESQUÍ ===== */
+
+function renderEstaciones() {
+  const box = $("#ski-list");
+  if (!box) return;
+
+  if (!D.length) {
+    box.innerHTML = '<p class="mu">Todavía no hay datos disponibles.</p>';
+    return;
+  }
+
+  box.innerHTML = D.map(d => `
+    <article class="cd ski-card">
+      <div class="rg">${d.e[1]}</div>
+      <h3>${d.e[0]}</h3>
+
+      <div class="ski-weather">
+        <div>
+          <span class="mu">Temperatura</span>
+          <strong>${d.t}°C</strong>
+        </div>
+        <div>
+          <span class="mu">Nieve acumulada</span>
+          <strong>${d.cm} cm</strong>
+        </div>
+        <div>
+          <span class="mu">Nieve prevista 24 h</span>
+          <strong>+${d.s} cm</strong>
+        </div>
+      </div>
+
+      <div class="ski-status">
+        <span class="ski-dot"></span>
+        Estado de pistas: pendiente de consultar
+      </div>
+
+      <button class="bt" onclick="${abre(d)}">
+        Consultar previsión meteorológica
+      </button>
+    </article>
+  `).join("");
+}
+/* Mapa */
+if(window.L){
+  map=L.map("mp").setView([40.3,-3.6],6);
+  tl=()=>L.tileLayer(CARTO_KEY?"https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png?key="+CARTO_KEY:"https://tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:"&copy; OpenStreetMap"+(CARTO_KEY?" &copy; CARTO":""),maxZoom:19});tl().addTo(map);
+  map.on("click",e=>ver(e.latlng.lat,e.latlng.lng,"Punto del mapa","Lat "+e.latlng.lat.toFixed(2)+", Lon "+e.latlng.lng.toFixed(2)));
+}else $("#mp").innerHTML='<p class="mu" style="padding:20px">No se pudo cargar el mapa. El resto de la web funciona.</p>';
+function marcar(){if(!map)return;mk.forEach(x=>x.remove());
+  mk=D.map(d=>L.circleMarker([d.e[2],d.e[3]],{radius:8+Math.min(d.s,30)/3,fillColor:CL[d.n],color:"#fff",weight:2,fillOpacity:.9,bubblingMouseEvents:false}).addTo(map).bindPopup(`<b>${d.e[0]}</b><br>Espesor: ${d.cm} cm<br>Nieve 24 h: +${d.s} cm<br>${NV[d.n]}<br><a href="#" onclick="${abre(d)};return false">Ver detalle</a>`))}
+
+/* Buscador */
+$("#q").addEventListener("input",()=>{clearTimeout(tm);const v=$("#q").value.trim(),g=$("#sg");if(v.length<2){g.style.display="none";return}
+  tm=setTimeout(async()=>{try{const r=await J("https://geocoding-api.open-meteo.com/v1/search?name="+encodeURIComponent(v)+"&count=6&language=es&countryCode=ES&format=json");G=r.results||[];
+    g.innerHTML=G.length?G.map((p,k)=>`<div onclick="pick(${k})">${p.name} <small style="color:#64748b">${p.admin2||p.admin1||""}</small></div>`).join(""):"<div>No se encontró ese lugar</div>";g.style.display="block"}catch(e){}},300)});
+$("#q").addEventListener("keydown",e=>{if(e.key=="Enter"&&G[0])pick(0)});
+document.addEventListener("click",e=>{if(!e.target.closest(".bx"))$("#sg").style.display="none"});
+function pick(k){const p=G[k];$("#sg").style.display="none";ver(p.latitude,p.longitude,p.name,p.admin1||"España")}
+function loc(){if(!navigator.geolocation)return;navigator.geolocation.getCurrentPosition(p=>ver(p.coords.latitude,p.coords.longitude,"Mi ubicación",""),()=>alert("No se pudo obtener tu ubicación. Revisa los permisos del navegador."))}
+
+/* Detalle de un lugar */
+async function ver(lat,lon,n,r){async function ver(lat,lon,n,r){
+  go("lugar");
+  const b=$("#lg2");
+  b.innerHTML='<p class="mu" style="margin-top:20px">Cargando previsión...</p>';
+
+  try {
+    const d=await J(OM+"latitude="+lat+"&longitude="+lon+
+      "&current=temperature_2m,apparent_temperature,relative_humidity_2m,cloud_cover,wind_speed_10m,wind_gusts_10m,snow_depth"+
+      "&hourly=temperature_2m,apparent_temperature,snowfall,precipitation,precipitation_probability,wind_speed_10m,wind_gusts_10m,cloud_cover,freezing_level_height"+
+      "&daily=temperature_2m_max,temperature_2m_min,snowfall_sum,precipitation_sum,precipitation_probability_max"+
+      "&forecast_days=7&timezone=auto");
+
+    const c=d.current, i=h0(), H=d.hourly;
+    const s=H.snowfall.slice(i,i+24).reduce((a,v)=>a+(v||0),0);
+    const p=Math.max(0,...H.precipitation_probability.slice(i,i+24));
+    const f=H.freezing_level_height[i];
+
+    const icons={
+      temp:'<path d="M14 14.76V5a3 3 0 0 1 6 0v9.76a5 5 0 1 1-6 0Z"/><path d="M17 11v8"/>',
+      sens:'<path d="M12 14a4 4 0 1 0 8 0c0-2-2-3-2-5a3 3 0 0 0-6 0c0 2-2 3-2 5Z"/><path d="M16 3V1M22 5l2-2M10 5 8 3"/>',
+      cloud:'<path d="M7 18h11a4 4 0 0 0 .5-8A6 6 0 0 0 7 9a4.5 4.5 0 0 0 0 9Z"/>',
+      wind:'<path d="M3 8h13a3 3 0 1 0-3-3M2 12h17a3 3 0 1 1-3 3M4 16h7"/>',
+      gust:'<path d="M3 8h13a3 3 0 1 0-3-3M2 12h17a3 3 0 1 1-3 3M4 16h7M7 20h8"/>',
+      humidity:'<path d="M12 3s-7 8-7 12a7 7 0 0 0 14 0c0-4-7-12-7-12Z"/><path d="M9 16a3 3 0 0 0 3 3"/>',
+      snow:'<path d="M12 2v20M4 7l16 10M4 17 20 7M8 4l4 3 4-3M8 20l4-3 4 3M3 12l4-1-1-4M21 12l-4-1 1-4"/>',
+      rain:'<path d="M7 14a4 4 0 0 1 .5-8A6 6 0 0 1 19 7a3.5 3.5 0 0 1 0 7H7Z"/><path d="m9 17-1 3m6-3-1 3m6-3-1 3"/>',
+      mountain:'<path d="m2 20 8-14 4 7 3-5 5 12H2Z"/><path d="m7 11 3 2 2-2"/>'
+    };
+
+    const svg=(key)=>`<svg class="weather-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[key]}</svg>`;
+
+    const t=(key,label,value)=>`
+      <div class="weather-row">
+        <span class="weather-icon">${svg(key)}</span>
+        <span class="weather-label">${label}</span>
+        <strong class="weather-value">${value}</strong>
+      </div>`;
+
+    b.innerHTML=`
+      <div class="rg" style="margin-top:20px">${r||"PREVISIÓN METEOROLÓGICA"}</div>
+      <h2 style="margin:2px 0 8px">${n}</h2>
+      <p class="mu">Condiciones actuales y previsión meteorológica.</p>
+
+      <section class="weather-panel">
+        <div class="weather-panel-title">Condiciones actuales</div>
+        ${t("temp","Temperatura",Math.round(c.temperature_2m)+"°C")}
+        ${t("sens","Sensación térmica",Math.round(c.apparent_temperature)+"°C")}
+        ${t("cloud","Nubosidad",c.cloud_cover+"%")}
+        ${t("wind","Viento",Math.round(c.wind_speed_10m)+" km/h")}
+        ${t("gust","Rachas",Math.round(c.wind_gusts_10m)+" km/h")}
+        ${t("humidity","Humedad",c.relative_humidity_2m+"%")}
+        ${t("snow","Espesor de nieve",Math.round((c.snow_depth||0)*100)+" cm")}
+        ${t("snow","Nieve prevista en 24 h","+"+s.toFixed(1)+" cm")}
+        ${t("rain","Probabilidad de precipitación",p+"%")}
+        ${t("mountain","Cota de congelación",f==null?"N/D":Math.round(f/10)*10+" m")}
+      </section>
+
+      <h2>Previsión hora a hora</h2>
+      <div class="cd">
+        <div id="chips"></div>
+        <canvas id="cv"></canvas>
+        <div class="mu" id="tt" style="min-height:44px;margin-top:8px"></div>
+        <p class="mu" style="margin-top:6px">
+          Selecciona las variables y consulta el gráfico con el ratón o el dedo.
+        </p>
+      </div>
+
+      <h2>Previsión para los próximos 7 días</h2>
+      <div class="weekly-forecast">
+        ${d.daily.time.map((q,k)=>`
+          <div class="forecast-day">
+            <div class="forecast-date">
+              ${new Date(q).toLocaleDateString("es",{weekday:"short",day:"numeric"})}
+            </div>
+            <div class="forecast-temp">
+              ${Math.round(d.daily.temperature_2m_max[k])}°
+              <span>${Math.round(d.daily.temperature_2m_min[k])}°</span>
+            </div>
+            <div class="forecast-line"></div>
+            <div class="forecast-info">
+              <span>${svg("snow")} ${d.daily.snowfall_sum[k]} cm</span>
+              <span>${svg("rain")} ${d.daily.precipitation_sum[k]} mm</span>
+              <span>${svg("humidity")} ${d.daily.precipitation_probability_max[k]}%</span>
+            </div>
+          </div>
+        `).join("")}
+      </div>
+
+      <h2>Estación oficial de AEMET más cercana</h2>
+      <div class="cd mu" id="ae">Consultando...</div>
+    `;
+
+    graf2(H);
+    aemet(lat,lon);
+
+  } catch(e) {
+    b.innerHTML='<p class="mu" style="margin-top:20px">No se pudo cargar este lugar ('+e.message+').</p>';
+  }
+}
+}
+
+const SR={temp:{n:"Temperatura",k:"temperature_2m",u:"°C",c:"#fb923c",t:"l"},sens:{n:"Sensación térmica",k:"apparent_temperature",u:"°C",c:"#f472b6",t:"l"},nieve:{n:"Nieve",k:"snowfall",u:"cm",c:"#7dd3fc",t:"b"},prec:{n:"Precipitación",k:"precipitation",u:"mm",c:"#3b82f6",t:"b"},prob:{n:"Probabilidad de lluvia o nieve",k:"precipitation_probability",u:"%",c:"#c4b5fd",t:"l"},viento:{n:"Viento",k:"wind_speed_10m",u:"km/h",c:"#4ade80",t:"l"},rachas:{n:"Rachas",k:"wind_gusts_10m",u:"km/h",c:"#facc15",t:"l"},nubes:{n:"Nubosidad",k:"cloud_cover",u:"%",c:"#94a3b8",t:"l"}};
+let ON=new Set(["temp","nieve"]),HD=null,HI=0;
+function chips(){$("#chips").innerHTML=Object.entries(SR).map(([k,s])=>`<button class="chip${ON.has(k)?" on":""}" style="--c:${s.c}" onclick="tg('${k}')">${s.n}</button>`).join("")}
+function tg(k){if(ON.has(k)){if(ON.size>1)ON.delete(k)}else ON.add(k);chips();dib(null)}
+function graf2(H){HD=H;HI=h0()+new Date().getMinutes()/60;chips();const c=$("#cv");
+  c.onpointermove=e=>{const b=c.getBoundingClientRect();dib(Math.max(0,Math.min(47,Math.floor((e.clientX-b.left-8)/((b.width-8)/48)))))};
+  c.onpointerleave=()=>dib(null);dib(null)}
+addEventListener("resize",()=>{if(HD&&$("#cv"))dib(null)});
+function dib(hv){
+  const c=$("#cv");if(!c||!HD)return;
+  const W=Math.max(300,c.parentNode.clientWidth-36),h=270,r=devicePixelRatio||1,n=48,x=c.getContext("2d"),L0=8,T=24,B=h-26,bw=(W-L0)/n,ss=[...ON].map(k=>SR[k]),V=s=>HD[s.k].slice(0,n).map(v=>v==null?0:v),rg={},bars=ss.filter(s=>s.t=="b");
+  c.style.width=W+"px";c.style.height=h+"px";c.width=W*r;c.height=h*r;x.scale(r,r);
+  ss.forEach(s=>{const m=rg[s.u]||(rg[s.u]=[1e9,-1e9]);V(s).forEach(v=>{m[0]=Math.min(m[0],v);m[1]=Math.max(m[1],v)});if(s.t=="b")m[0]=0;if(s.u=="%"){m[0]=0;m[1]=100}});
+  Object.values(rg).forEach(m=>{if(m[1]-m[0]<1)m[1]=m[0]+1});
+  const Y=(u,v)=>B-(v-rg[u][0])/(rg[u][1]-rg[u][0])*(B-T),X=k=>L0+k*bw+bw/2,nw=Math.floor(HI);
+  x.fillStyle="rgba(56,189,248,.1)";x.fillRect(L0+HI*bw,T-8,bw*(24-HI),B-T+8);
+  x.strokeStyle="rgba(255,255,255,.1)";x.lineWidth=1;for(let q=0;q<=3;q++){const y=T+q*(B-T)/3;x.beginPath();x.moveTo(L0,y);x.lineTo(W,y);x.stroke()}
+  bars.forEach((s,j)=>{const w=(bw-2)/bars.length;x.fillStyle=s.c;V(s).forEach((v,k)=>{const q=B-Y(s.u,v);x.fillRect(L0+k*bw+1+j*w,B-q,w,q)})});
+  ss.filter(s=>s.t=="l").forEach(s=>{x.beginPath();x.strokeStyle=s.c;x.lineWidth=2.4;x.lineJoin="round";V(s).forEach((v,k)=>k?x.lineTo(X(k),Y(s.u,v)):x.moveTo(X(k),Y(s.u,v)));x.stroke()});
+  x.fillStyle="rgba(7,24,46,.58)";x.fillRect(L0,T-8,HI*bw,B-T+8);
+  x.setLineDash([5,4]);x.strokeStyle="#fff";x.lineWidth=1.5;x.beginPath();x.moveTo(L0+HI*bw,T-8);x.lineTo(L0+HI*bw,B);x.stroke();x.setLineDash([]);
+  x.fillStyle="rgba(255,255,255,.3)";x.fillRect(L0+24*bw,T-8,1,B-T+8);
+  x.font="11px system-ui";x.fillStyle="#8fb0cf";for(let k=0;k<n;k+=3)x.fillText(k%24+"h",L0+k*bw,h-8);
+  x.fillText("Mañana",L0+24*bw+5,14);if(HI>5)x.fillText("Ya ha pasado",L0+4,14);
+  x.fillStyle="#fff";x.font="bold 12px system-ui";x.fillText("Ahora",Math.min(W-40,L0+HI*bw+4),14);
+  const k=hv==null?Math.min(47,nw):hv;
+  if(hv!=null){x.strokeStyle="rgba(255,255,255,.75)";x.lineWidth=1;x.beginPath();x.moveTo(X(k),T-8);x.lineTo(X(k),B);x.stroke();ss.forEach(s=>{x.fillStyle=s.c;x.beginPath();x.arc(X(k),Y(s.u,V(s)[k]),4.5,0,7);x.fill()})}
+  $("#tt").innerHTML=`<b style="color:#fff">${k<24?"Hoy":"Mañana"} a las ${k%24}:00</b>${k<nw?" (ya ha pasado)":k==nw?" (ahora)":""}${hv==null?" &nbsp; Quedan "+Math.max(0,Math.round(24-HI))+" h de hoy":""}<br>`+ss.map(s=>`<span style="color:${s.c}">&#9632;</span> ${s.n}: <b style="color:#fff">${Math.round(V(s)[k]*10)/10} ${s.u}</b>`).join(" &nbsp; ");
+}
+
+/* Observación oficial de AEMET */
+async function aemet(lat,lon){
+  const b=$("#ae");if(!AEMET_KEY){b.textContent="Pega tu clave en AEMET_KEY, al principio del código, para ver aquí los datos oficiales.";return}
+  try{
+    const j=await J("https://opendata.aemet.es/opendata/api/observacion/convencional/todas?api_key="+AEMET_KEY),a=await J(j.datos);let q=null,md=1e9;
+    a.forEach(s=>{if(s.lat==null||s.lon==null)return;const d=(s.lat-lat)**2+((s.lon-lon)*Math.cos(lat*Math.PI/180))**2;if(d<md){md=d;q=s}});
+    const it=[["ta","Temperatura","°C"],["hr","Humedad","%"],["prec","Lluvia","mm"],["nieve","Nieve","cm"]].filter(([k])=>q[k]!=null).map(([k,l,u])=>l+": <b>"+q[k]+u+"</b>");
+    if(q.vv!=null)it.push("Viento: <b>"+Math.round(q.vv*3.6)+" km/h</b>");
+    b.innerHTML=`<b style="color:#fff">${q.ubi}</b>, a unos ${Math.round(Math.sqrt(md)*111)} km<br>${it.join(" &nbsp; ")}`;
+  }catch(e){b.textContent="AEMET no ha respondido ("+e.message+"). Puede ser un límite de peticiones; prueba en un minuto."}
+}
+
+/* Mapa de avisos por provincias */
+const PV="A Coruña,43.37,-8.40;Álava,42.85,-2.67;Albacete,38.99,-1.86;Alicante,38.35,-0.48;Almería,36.84,-2.46;Asturias,43.36,-5.85;Ávila,40.66,-4.70;Badajoz,38.88,-6.97;Baleares,39.57,2.65;Barcelona,41.39,2.17;Burgos,42.34,-3.70;Cáceres,39.47,-6.37;Cádiz,36.53,-6.29;Cantabria,43.46,-3.81;Castellón,39.99,-0.04;Ciudad Real,38.99,-3.93;Córdoba,37.89,-4.78;Cuenca,40.07,-2.14;Girona,41.98,2.82;Granada,37.18,-3.60;Guadalajara,40.63,-3.17;Gipuzkoa,43.32,-1.98;Huelva,37.26,-6.95;Huesca,42.14,-0.41;Jaén,37.78,-3.79;La Rioja,42.47,-2.45;Las Palmas,28.12,-15.43;León,42.60,-5.57;Lleida,41.62,0.62;Lugo,43.01,-7.56;Madrid,40.42,-3.70;Málaga,36.72,-4.42;Murcia,37.99,-1.13;Navarra,42.82,-1.64;Ourense,42.34,-7.86;Palencia,42.01,-4.53;Pontevedra,42.43,-8.64;Salamanca,40.97,-5.66;Santa Cruz de Tenerife,28.47,-16.25;Segovia,40.95,-4.12;Sevilla,37.39,-5.98;Soria,41.76,-2.47;Tarragona,41.12,1.25;Teruel,40.34,-1.11;Toledo,39.86,-4.03;Valencia,39.47,-0.38;Valladolid,41.65,-4.72;Bizkaia,43.26,-2.93;Zamora,41.50,-5.75;Zaragoza,41.65,-0.89".split(";").map(t=>{const a=t.split(",");return{nm:a[0],la:+a[1],lo:+a[2]}});
+let am=null,avOk=false;
+const pip=(p,g)=>(g.type=="Polygon"?[g.coordinates]:g.coordinates).some(po=>{let c=false;const r=po[0];for(let i=0,j=r.length-1;i<r.length;j=i++){const[a,b]=r[i],[u,v]=r[j];if((b>p[0])!=(v>p[0])&&p[1]<(u-a)*(p[0]-b)/(v-b)+a)c=!c}return c});
+async function avMapa(){
+  if(!window.L)return;
+  if(avOk){setTimeout(()=>am.invalidateSize(),60);return}
+  avOk=true;const st=$("#mpn");
+  am=L.map("mpa").setView([40.2,-3.7],5.6);tl().addTo(am);setTimeout(()=>am.invalidateSize(),60);
+  st.textContent="Calculando los avisos de cada provincia...";
+  try{
+    const r=await J(OM+"latitude="+PV.map(p=>p.la)+"&longitude="+PV.map(p=>p.lo)+"&hourly=snowfall,wind_gusts_10m&forecast_days=2&timezone=auto"),a=Array.isArray(r)?r:[r],i=h0();
+    PV.forEach((p,k)=>{const h=a[k].hourly,s=h.snowfall.slice(i,i+24).reduce((x,y)=>x+(y||0),0),g=Math.max(0,...h.wind_gusts_10m.slice(i,i+24));p.s=+s.toFixed(1);p.g=Math.round(g);p.n=lvl(s,g)});
+    const tip=(nm,n,s,w)=>`<b>${nm}</b><br>${NV[n]}<br>Nieve en 24 h: +${s} cm`+(w?"<br>Estaciones: "+w:"");
+    try{
+      const t=await J("https://cdn.jsdelivr.net/npm/es-atlas@0.6.0/es/provinces.json"),fc=topojson.feature(t,t.objects.provinces),bb=L.geoJSON(fc).getBounds();
+      if(bb.getNorth()>60||bb.getSouth()<20)throw Error("proyección");
+      const near=f=>{const c=L.geoJSON(f).getBounds().getCenter(),d=q=>(q.la-c.lat)**2+(q.lo-c.lng)**2;return PV.reduce((b,q)=>d(q)<d(b)?q:b)};
+      let ok=0;fc.features.forEach(f=>{if(PV.find(q=>pip([q.la,q.lo],f.geometry)))ok++});
+      if(ok<30)throw Error("sin coincidencias");
+      fc.features.forEach(f=>{const g=f.geometry,p=PV.find(q=>pip([q.la,q.lo],g))||near(f);let n=p.n,s=p.s,w="";D.forEach(d=>{if(pip([d.e[2],d.e[3]],g)){if(d.n>n)n=d.n;if(d.s>s)s=d.s;w+=(w?", ":"")+d.e[0]}});f.pr={nm:p.nm,n,s,w}});
+      L.geoJSON(fc,{style:f=>({fillColor:CL[f.pr.n],color:"#fff",weight:1,fillOpacity:.62}),onEachFeature:(f,l)=>{l.bindTooltip(tip(f.pr.nm,f.pr.n,f.pr.s,f.pr.w),{sticky:true});l.on("mouseover",()=>l.setStyle({fillOpacity:.9,weight:2}));l.on("mouseout",()=>l.setStyle({fillOpacity:.62,weight:1}))}}).addTo(am);
+      st.textContent="Cada provincia toma el nivel más alto entre su capital y sus estaciones de montaña. Pasa el ratón o toca una provincia para ver el detalle.";
+    }catch(e){
+      PV.forEach(p=>L.circleMarker([p.la,p.lo],{radius:11,fillColor:CL[p.n],color:"#fff",weight:2,fillOpacity:.85}).addTo(am).bindTooltip(tip(p.nm,p.n,p.s,"")));
+      st.textContent="No se pudieron cargar los límites de las provincias, así que se muestra un punto por provincia.";
+    }
+  }catch(e){st.textContent="No se pudieron calcular los avisos ("+e.message+")."}
+}
+/* ===== EFECTO DE NIEVE AL PULSAR ===== */
+
+if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  document.addEventListener("pointerdown", e => {
+    if (e.target.closest("input,textarea")) return;
+
+    const burst = document.createElement("div");
+    burst.className = "snow-burst";
+    burst.style.left = e.clientX + "px";
+    burst.style.top = e.clientY + "px";
+
+    for (let i = 0; i < 9; i++) {
+      const flake = document.createElement("span");
+      const angle = (Math.PI * 2 * i) / 9;
+      const distance = 25 + Math.random() * 35;
+
+      flake.className = "snow-particle";
+      flake.textContent = "❄";
+      flake.style.setProperty("--dx", Math.cos(angle) * distance + "px");
+      flake.style.setProperty("--dy", Math.sin(angle) * distance + "px");
+      flake.style.setProperty("--size", (9 + Math.random() * 9) + "px");
+
+      burst.appendChild(flake);
+    }
+
+    document.body.appendChild(burst);
+    setTimeout(() => burst.remove(), 900);
+  });
+}
+go("inicio");cargar();
+</script>
+
+<style>
+/* ===== MEJORAS VISUALES NIEVERADAR ES ===== */
+
+/* Cursor de copo de nieve */
+body {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Ctext x='2' y='25' font-size='24'%3E%E2%9D%84%3C/text%3E%3C/svg%3E") 8 8, auto;
+}
+
+button, a, .cd.k {
+  cursor: pointer;
+}
+
+input, textarea {
+  cursor: text;
+}
+
+/* Datos meteorológicos */
+#lg2 .g.t {
+  grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+  gap: 12px;
+}
+
+#lg2 .weather-metric {
+  background: linear-gradient(
+    145deg,
+    rgba(255,255,255,.105),
+    rgba(255,255,255,.035)
+  );
+  border: 1px solid rgba(255,255,255,.15);
+  padding: 17px;
+  min-height: 125px;
+  transition: transform .2s, border-color .2s;
+}
+
+#lg2 .weather-metric:hover {
+  transform: translateY(-3px);
+  border-color: rgba(56,189,248,.65);
+}
+
+#lg2 .weather-metric::before {
+  content: attr(data-icon);
+  display: block;
+  font-size: 25px;
+  margin-bottom: 8px;
+}
+
+#lg2 .weather-metric .mu {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .3px;
+}
+
+#lg2 .weather-metric .big {
+  font-size: 27px !important;
+}
+
+/* Previsión de siete días */
+#lg2 .daily-forecast {
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)) !important;
+  gap: 12px;
+}
+
+#lg2 .daily-forecast .cd {
+  background: rgba(255,255,255,.075);
+  border: 1px solid rgba(255,255,255,.14);
+  transition: transform .2s, background .2s;
+}
+
+#lg2 .daily-forecast .cd:hover {
+  transform: translateY(-3px);
+  background: rgba(255,255,255,.12);
+}
+
+#lg2 .daily-forecast .rg {
+  font-size: 14px;
+  text-transform: capitalize;
+  margin-bottom: 10px;
+}
+
+/* Control del radar */
+.radar-control {
+  background: #fff;
+  color: #075985;
+  border: 0;
+  border-radius: 12px;
+  padding: 10px 14px;
+  font: 700 13px system-ui, sans-serif;
+  box-shadow: 0 3px 12px rgba(0,0,0,.25);
+  cursor: pointer;
+}
+
+.radar-control:hover {
+  background: #e0f2fe;
+}
+
+@media(max-width:600px) {
+  #lg2 .g.t {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+/* ===== ICONOS SVG Y DISEÑO METEOROLÓGICO ===== */
+
+.weather-svg {
+  width: 21px;
+  height: 21px;
+  display: block;
+}
+
+.weather-icon {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  color: #7dd3fc;
+  background: rgba(56,189,248,.12);
+}
+
+.weather-panel {
+  margin-top: 20px;
+  padding: 10px 24px;
+  border: 1px solid rgba(255,255,255,.13);
+  border-radius: 22px;
+  background: linear-gradient(135deg,rgba(255,255,255,.095),rgba(255,255,255,.035));
+  backdrop-filter: blur(12px);
+}
+
+.weather-panel-title {
+  padding: 12px 0;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 800;
+  border-bottom: 1px solid rgba(255,255,255,.14);
+}
+
+.weather-row {
+  display: grid;
+  grid-template-columns: 38px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 58px;
+  border-bottom: 1px solid rgba(255,255,255,.09);
+}
+
+.weather-row:last-child {
+  border-bottom: 0;
+}
+
+.weather-label {
+  color: var(--mu);
+  font-size: 14px;
+}
+
+.weather-value {
+  color: #fff;
+  font-size: 15px;
+  font-weight: 800;
+  text-align: right;
+}
+
+/* Previsión horizontal de siete días */
+
+.weekly-forecast {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding: 5px 2px 16px;
+  scroll-snap-type: x mandatory;
+}
+
+.forecast-day {
+  flex: 1 0 150px;
+  min-width: 150px;
+  padding: 17px;
+  border-radius: 17px;
+  background: rgba(255,255,255,.065);
+  border: 1px solid rgba(255,255,255,.12);
+  scroll-snap-align: start;
+}
+
+.forecast-date {
+  color: var(--mu);
+  text-transform: capitalize;
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.forecast-temp {
+  margin-top: 13px;
+  color: #fff;
+  font-size: 29px;
+  font-weight: 900;
+}
+
+.forecast-temp span {
+  color: var(--mu);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.forecast-line {
+  height: 3px;
+  margin: 12px 0;
+  border-radius: 5px;
+  background: linear-gradient(90deg,#38bdf8,#fff);
+}
+
+.forecast-info {
+  display: grid;
+  gap: 9px;
+  color: var(--mu);
+  font-size: 12px;
+}
+
+.forecast-info span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.forecast-info .weather-svg {
+  width: 16px;
+  height: 16px;
+  color: #7dd3fc;
+  flex-shrink: 0;
+}
+
+/* Cursor de copo blanco */
+
+@media (hover:hover) and (pointer:fine) {
+  html, body, button, a {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Cg fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 3V33M5 10.5L31 25.5M5 25.5L31 10.5M13 7L18 12L23 7M13 29L18 24L23 29M6 17L12 18L9 23M30 17L24 18L27 23'/%3E%3C/g%3E%3C/svg%3E") 18 18, auto;
+  }
+}
+
+/* Efecto de copos al pulsar */
+
+.snow-burst {
+  position: fixed;
+  z-index: 99999;
+  pointer-events: none;
+  width: 1px;
+  height: 1px;
+}
+
+.snow-particle {
+  position: absolute;
+  left: 0;
+  top: 0;
+  color: white;
+  font-size: var(--size,13px);
+  text-shadow: 0 0 9px rgba(255,255,255,.8);
+  animation: snow-pop .8s ease-out forwards;
+}
+
+@keyframes snow-pop {
+  0% {
+    opacity: 1;
+    transform: translate(0,0) rotate(0deg) scale(.5);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx),var(--dy)) rotate(180deg) scale(1.2);
+  }
+}
+
+/* Apartado de estaciones */
+
+.ski-heading {
+  margin-bottom: 22px;
+}
+
+.ski-heading h2 {
+  margin: 8px 0;
+}
+
+.ski-note {
+  margin-top: 20px;
+  line-height: 1.7;
+}
+
+.ski-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ski-card h3 {
+  padding: 0;
+  margin: 0;
+}
+
+.ski-weather {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 10px;
+  padding: 15px 0;
+  border-top: 1px solid rgba(255,255,255,.12);
+  border-bottom: 1px solid rgba(255,255,255,.12);
+}
+
+.ski-weather div {
+  display: grid;
+  gap: 5px;
+}
+
+.ski-weather strong {
+  font-size: 19px;
+  color: white;
+}
+
+.ski-weather span {
+  font-size: 11px;
+}
+
+.ski-status {
+  color: var(--mu);
+  font-size: 12px;
+}
+
+.ski-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #eab308;
+  margin-right: 5px;
+}
+
+.ski-card .bt {
+  margin-top: auto;
+}
+
+@media(max-width:600px) {
+  .weather-panel {
+    padding: 8px 14px;
+  }
+
+  .weather-row {
+    grid-template-columns: 34px 1fr auto;
+    gap: 8px;
+  }
+
+  .weather-label {
+    font-size: 13px;
+  }
+
+  .forecast-day {
+    flex-basis: 135px;
+    min-width: 135px;
+  }
+
+  .ski-weather {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media(prefers-reduced-motion:reduce) {
+  .snow-particle {
+    animation: none;
+    display: none;
+  }
+}
+</style>
+
+<script>
+/* ===== MEJORAS DE NIEVERADAR ES ===== */
+
+/* 1. Títulos más profesionales */
+document.querySelectorAll("h2").forEach(h => {
+  const t = h.textContent.trim();
+
+  if (t === "Dónde hay más nieve acumulada ahora mismo")
+    h.textContent = "Nieve acumulada en estaciones";
+
+  if (t === "Lo que destaca hoy")
+    h.textContent = "Lo más destacado de hoy";
+
+  if (t === "Dónde más nieva en las próximas 24 horas")
+    h.textContent = "Previsión de nevadas para las próximas 24 horas";
+
+  if (t === "Próximos 7 días")
+    h.textContent = "Previsión para los próximos 7 días";
+});
+
+/* 2. Mejorar las tarjetas del detalle de cada localidad */
+const verOriginal = ver;
+
+ver = async function(...args) {
+  await verOriginal.apply(this, args);
+  mejorarDetalle();
+};
+
+function mejorarDetalle() {
+  const root = document.querySelector("#lg2");
+  if (!root) return;
+
+  const iconos = {
+    "temperatura": "🌡️",
+    "sensación": "🌡️",
+    "nubosidad": "☁️",
+    "viento": "💨",
+    "rachas": "🌬️",
+    "humedad": "💧",
+    "espesor de nieve": "❄️",
+    "nieve en 24 h": "🌨️",
+    "prob. precipitación": "🌧️",
+    "cota de nieve": "🏔️"
+  };
+
+  root.querySelectorAll(".g.t > .cd").forEach(card => {
+    const label = card.querySelector(".mu");
+    if (!label) return;
+
+    const nombre = label.textContent.trim().toLowerCase();
+    const icono = Object.entries(iconos).find(([key]) =>
+      nombre.includes(key)
+    );
+
+    if (icono) {
+      card.classList.add("weather-metric");
+      card.dataset.icon = icono[1];
+    }
+  });
+
+  /* Presentación de la previsión diaria */
+  root.querySelectorAll("h2").forEach(h => {
+    if (h.textContent.includes("Previsión para los próximos 7 días")) {
+      const grid = h.nextElementSibling;
+      if (grid && grid.classList.contains("g")) {
+        grid.classList.add("daily-forecast");
+      }
+    }
+  });
+}
+
+/* 3. Radar de precipitación en el mapa */
+(function añadirRadar() {
+  if (typeof L === "undefined" || typeof map === "undefined" || !map) return;
+
+  let radarLayer = null;
+  let radarActivo = false;
+  let radarCargando = false;
+
+  const control = L.control({ position: "topright" });
+
+  control.onAdd = function() {
+    const container = L.DomUtil.create("div");
+    const boton = L.DomUtil.create("button", "radar-control", container);
+
+    boton.type = "button";
+    boton.textContent = "🌧️ Activar radar";
+
+    L.DomEvent.disableClickPropagation(container);
+
+    L.DomEvent.on(boton, "click", async function() {
+      if (radarCargando) return;
+
+      if (radarActivo) {
+        map.removeLayer(radarLayer);
+        radarActivo = false;
+        boton.textContent = "🌧️ Activar radar";
+        return;
+      }
+
+      if (!radarLayer) {
+        radarCargando = true;
+        boton.textContent = "Cargando radar...";
+
+        try {
+          const respuesta = await fetch(
+            "https://api.rainviewer.com/public/weather-maps.json"
+          );
+
+          if (!respuesta.ok) throw new Error("Radar no disponible");
+
+          const datos = await respuesta.json();
+          const frames = datos.radar?.past || [];
+
+          if (!frames.length) throw new Error("No hay imágenes disponibles");
+
+          const frame = frames[frames.length - 1];
+
+          radarLayer = L.tileLayer(
+            datos.host + frame.path + "/256/{z}/{x}/{y}/2/1_1.png",
+            {
+              tileSize: 256,
+              maxNativeZoom: 7,
+              maxZoom: 19,
+              opacity: 0.7,
+              attribution:
+                'Radar meteorológico: <a href="https://www.rainviewer.com/" target="_blank" rel="noopener">RainViewer</a>'
+            }
+          );
+        } catch (error) {
+          boton.textContent = "🌧️ Activar radar";
+          alert("No se pudo cargar el radar meteorológico. Puedes intentarlo de nuevo.");
+          radarCargando = false;
+          return;
+        }
+
+        radarCargando = false;
+      }
+
+      radarLayer.addTo(map);
+      radarActivo = true;
+      boton.textContent = "✕ Ocultar radar";
+    });
+
+    return container;
+  };
+
+  control.addTo(map);
+
+  const texto = document.querySelector("#mapa > p");
+  if (texto) {
+    texto.textContent =
+      "Consulta las estaciones de montaña y activa el radar de precipitación para observar las últimas imágenes meteorológicas disponibles.";
+  }
+})();
+</script>
+
+<style>
+/* Cursor: copo en la página y dedito en elementos pulsables */
+@media (hover:hover) and (pointer:fine) {
+  html, body {
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Cg fill='none' stroke='white' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M18 3V33M5 10.5L31 25.5M5 25.5L31 10.5M13 7L18 12L23 7M13 29L18 24L23 29'/%3E%3C/g%3E%3C/svg%3E") 18 18, auto !important;
+  }
+
+  button, a, [role="button"], .cd.k, #sg div {
+    cursor: pointer !important;
+  }
+
+  input, textarea {
+    cursor: text !important;
+  }
+}
+</style>
+
+<script>
+/* ===== NIEVERADAR: MEJORAS DE INTERACCIÓN ===== */
+
+/* 1. Buscador directo: no depende de que las sugerencias
+      se hayan cargado previamente. */
+
+async function buscarLugarDirecto() {
+  const input = document.querySelector("#q");
+  const box = document.querySelector("#sg");
+  const nombre = input.value.trim();
+
+  if (!nombre) {
+    input.focus();
+    return;
+  }
+
+  box.style.display = "block";
+  box.innerHTML = "<div>Buscando " + nombre + "...</div>";
+
+  try {
+    const url =
+      "https://geocoding-api.open-meteo.com/v1/search?name=" +
+      encodeURIComponent(nombre) +
+      "&count=8&language=es&countryCode=ES&format=json";
+
+    const respuesta = await fetch(url);
+    if (!respuesta.ok) throw new Error("Error de búsqueda");
+
+    const datos = await respuesta.json();
+    const resultados = datos.results || [];
+
+    if (!resultados.length) {
+      box.innerHTML = "<div>No hemos encontrado ese lugar en España.</div>";
+      return;
+    }
+
+    G = resultados;
+
+    box.innerHTML = resultados.map((p, i) => `
+      <div data-search-result="${i}">
+        <strong>${p.name}</strong>
+        <small style="color:#64748b">
+          ${p.admin2 || p.admin1 || "España"}
+        </small>
+      </div>
+    `).join("");
+
+    box.querySelectorAll("[data-search-result]").forEach(el => {
+      el.addEventListener("click", () => {
+        const p = G[Number(el.dataset.searchResult)];
+        box.style.display = "none";
+        ver(
+          p.latitude,
+          p.longitude,
+          p.name,
+          p.admin1 || "España"
+        );
+      });
+    });
+
+    /* Si solo hay un resultado, abrirlo directamente */
+    if (resultados.length === 1) {
+      const p = resultados[0];
+      box.style.display = "none";
+      ver(p.latitude, p.longitude, p.name, p.admin1 || "España");
+    }
+
+  } catch (error) {
+    box.innerHTML =
+      "<div>No se ha podido realizar la búsqueda. Comprueba tu conexión e inténtalo otra vez.</div>";
+  }
+}
+
+/* Interceptamos el botón Buscar sin modificar el HTML original */
+const botonBuscarNR = document.querySelector(".bx .bt:not(.s)");
+
+if (botonBuscarNR) {
+  botonBuscarNR.addEventListener("click", e => {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    buscarLugarDirecto();
+  }, true);
+}
+
+/* Enter también realiza una búsqueda directa */
+const buscadorNR = document.querySelector("#q");
+
+if (buscadorNR) {
+  buscadorNR.addEventListener("keydown", e => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      buscarLugarDirecto();
+    }
+  }, true);
+}
+
+/* 2. Reforzar el botón de previsión de las estaciones */
+
+const listaSkiNR = document.querySelector("#ski-list");
+
+if (listaSkiNR) {
+  listaSkiNR.addEventListener("click", e => {
+    const boton = e.target.closest("button");
+
+    if (!boton || !boton.textContent.includes("Consultar previsión")) {
+      return;
+    }
+
+    e.preventDefault();
+    e.stopImmediatePropagation();
+
+    const tarjeta = boton.closest(".ski-card");
+    const tarjetas = [...listaSkiNR.querySelectorAll(".ski-card")];
+    const indice = tarjetas.indexOf(tarjeta);
+    const estacion = D[indice];
+
+    if (estacion) {
+      ver(
+        estacion.e[2],
+        estacion.e[3],
+        estacion.e[0],
+        estacion.e[1]
+      );
+    }
+  }, true);
+}
+</script>
+<script>
+/* ==========================================
+   NIEVERADAR ES — REPARACIÓN DE PREVISIONES
+   ========================================== */
+
+/* 1. CARGA DE LAS ESTACIONES */
+
+cargar = async function () {
+  try {
+    const url = OM +
+      "latitude=" + E.map(e => e[2]).join(",") +
+      "&longitude=" + E.map(e => e[3]).join(",") +
+      "&current=temperature_2m" +
+      "&hourly=snow_depth,snowfall,precipitation_probability,wind_gusts_10m,freezing_level_height" +
+      "&forecast_days=2&timezone=auto";
+
+    const respuesta = await J(url);
+    const datos = Array.isArray(respuesta) ? respuesta : [respuesta];
+    const hora = h0();
+
+    D = datos.map((d, k) => {
+      const nieve = d.hourly.snowfall.slice(hora, hora + 24);
+      const nieve24 = nieve.reduce((a, b) => a + (b || 0), 0);
+      const rachas = Math.max(
+        0,
+        ...d.hourly.wind_gusts_10m.slice(hora, hora + 24)
+      );
+
+      return {
+        e: E[k],
+        cm: Math.round((d.hourly.snow_depth[hora] || 0) * 100),
+        t: Math.round(d.current.temperature_2m),
+        s: +nieve24.toFixed(1),
+        p: Math.max(
+          0,
+          ...d.hourly.precipitation_probability.slice(hora, hora + 24)
+        ),
+        g: Math.round(rachas),
+        cota: d.hourly.freezing_level_height[hora] == null
+          ? "N/D"
+          : Math.round(d.hourly.freezing_level_height[hora] / 10) * 10,
+        h: nieve.slice(0, 12),
+        n: lvl(nieve24, rachas)
+      };
+    });
+
+    pintar();
+
+    if (typeof renderEstaciones === "function") {
+      renderEstaciones();
+    }
+
+    console.log("NieveRadar: estaciones cargadas correctamente.");
+
+  } catch (error) {
+    console.error("Error cargando estaciones:", error);
+    $("#gi").innerHTML =
+      '<p class="mu">No se han podido cargar las estaciones. ' +
+      error.message + '</p>';
+  }
+};
+
+
+/* 2. PREVISIÓN COMPLETA DE CUALQUIER UBICACIÓN */
+
+ver = async function (lat, lon, nombre, region) {
+  go("lugar");
+
+  const caja = $("#lg2");
+  caja.innerHTML =
+    '<p class="mu">Consultando la previsión meteorológica...</p>';
+
+  try {
+    const url = OM +
+      "latitude=" + lat +
+      "&longitude=" + lon +
+      "&current=temperature_2m,apparent_temperature,relative_humidity_2m,cloud_cover,wind_speed_10m,wind_gusts_10m" +
+      "&hourly=temperature_2m,apparent_temperature,snow_depth,snowfall,precipitation,precipitation_probability,wind_speed_10m,wind_gusts_10m,cloud_cover,freezing_level_height" +
+      "&daily=temperature_2m_max,temperature_2m_min,snowfall_sum,precipitation_sum,precipitation_probability_max" +
+      "&forecast_days=7&timezone=auto";
+
+    const d = await J(url);
+    const c = d.current;
+    const H = d.hourly;
+    const i = h0();
+
+    const nieveActual = H.snow_depth[i] || 0;
+    const nieve24 = H.snowfall
+      .slice(i, i + 24)
+      .reduce((a, b) => a + (b || 0), 0);
+
+    const probabilidad = Math.max(
+      0,
+      ...H.precipitation_probability.slice(i, i + 24)
+    );
+
+    const cota = H.freezing_level_height[i];
+
+    const metricas = [
+      ["Temperatura", Math.round(c.temperature_2m) + " °C"],
+      ["Sensación térmica", Math.round(c.apparent_temperature) + " °C"],
+      ["Nubosidad", c.cloud_cover + "%"],
+      ["Viento", Math.round(c.wind_speed_10m) + " km/h"],
+      ["Rachas", Math.round(c.wind_gusts_10m) + " km/h"],
+      ["Humedad", c.relative_humidity_2m + "%"],
+      ["Espesor de nieve", Math.round(nieveActual * 100) + " cm"],
+      ["Nieve prevista en 24 h", "+" + nieve24.toFixed(1) + " cm"],
+      ["Probabilidad de precipitación", probabilidad + "%"],
+      ["Cota de congelación", cota == null ? "N/D" : Math.round(cota / 10) * 10 + " m"]
+    ];
+
+    caja.innerHTML = `
+      <div class="rg" style="margin-top:20px">${region || "PREVISIÓN METEOROLÓGICA"}</div>
+      <h2 style="margin:2px 0 14px">${nombre}</h2>
+
+      <div class="weather-panel">
+        <div class="weather-panel-title">Condiciones actuales</div>
+        ${metricas.map(([label, valor]) => `
+          <div class="weather-row">
+            <span class="weather-label">${label}</span>
+            <strong class="weather-value">${valor}</strong>
+          </div>
+        `).join("")}
+      </div>
+
+      <h2>Previsión hora a hora</h2>
+      <div class="cd">
+        <div id="chips"></div>
+        <canvas id="cv"></canvas>
+        <div class="mu" id="tt" style="min-height:44px;margin-top:8px"></div>
+        <p class="mu" style="margin-top:6px">
+          Selecciona las variables y mueve el ratón o el dedo por el gráfico.
+        </p>
+      </div>
+
+      <h2>Previsión para los próximos 7 días</h2>
+      <div class="weekly-forecast">
+        ${d.daily.time.map((fecha, k) => `
+          <div class="forecast-day">
+            <div class="forecast-date">
+              ${new Date(fecha).toLocaleDateString("es", {
+                weekday: "short",
+                day: "numeric"
+              })}
+            </div>
+
+            <div class="forecast-temp">
+              ${Math.round(d.daily.temperature_2m_max[k])}°
+              <span>${Math.round(d.daily.temperature_2m_min[k])}°</span>
+            </div>
+
+            <div class="forecast-line"></div>
+
+            <div class="forecast-info">
+              <span>Nieve: ${d.daily.snowfall_sum[k]} cm</span>
+              <span>Precipitación: ${d.daily.precipitation_sum[k]} mm</span>
+              <span>Probabilidad: ${d.daily.precipitation_probability_max[k]}%</span>
+            </div>
+          </div>
+        `).join("")}
+      </div>
+
+      <h2>Estación oficial de AEMET más cercana</h2>
+      <div class="cd mu" id="ae">Consultando...</div>
+    `;
+
+    graf2(H);
+    aemet(lat, lon);
+
+  } catch (error) {
+    console.error("Error en la previsión:", error);
+
+    caja.innerHTML = `
+      <div class="cd">
+        <h2>No se ha podido cargar la previsión</h2>
+        <p class="mu">${error.message}</p>
+        <p class="mu">Comprueba la conexión e inténtalo de nuevo.</p>
+      </div>
+    `;
+  }
+};
+
+
+/* 3. BUSCADOR DIRECTO */
+
+async function buscarNieveRadar() {
+  const entrada = $("#q");
+  const caja = $("#sg");
+  const texto = entrada.value.trim();
+
+  if (!texto) {
+    entrada.focus();
+    return;
+  }
+
+  caja.style.display = "block";
+  caja.innerHTML = "<div>Buscando ubicación...</div>";
+
+  try {
+    const url =
+      "https://geocoding-api.open-meteo.com/v1/search?name=" +
+      encodeURIComponent(texto) +
+      "&count=8&language=es&countryCode=ES&format=json";
+
+    const respuesta = await fetch(url);
+    if (!respuesta.ok) throw new Error("Error de geolocalización");
+
+    const datos = await respuesta.json();
+    G = datos.results || [];
+
+    if (!G.length) {
+      caja.innerHTML = "<div>No se ha encontrado esa ubicación.</div>";
+      return;
+    }
+
+    caja.innerHTML = "";
+
+    G.forEach((lugar, indice) => {
+      const opcion = document.createElement("div");
+      opcion.style.cursor = "pointer";
+      opcion.textContent =
+        lugar.name + " · " + (lugar.admin1 || "España");
+
+      opcion.addEventListener("click", () => {
+        caja.style.display = "none";
+        ver(
+          lugar.latitude,
+          lugar.longitude,
+          lugar.name,
+          lugar.admin1 || "España"
+        );
+      });
+
+      caja.appendChild(opcion);
+    });
+
+    if (G.length === 1) {
+      const lugar = G[0];
+      caja.style.display = "none";
+      ver(
+        lugar.latitude,
+        lugar.longitude,
+        lugar.name,
+        lugar.admin1 || "España"
+      );
+    }
+
+  } catch (error) {
+    console.error("Error en el buscador:", error);
+    caja.innerHTML = "<div>No se ha podido buscar esa ubicación.</div>";
+  }
+}
+
+/* El botón Buscar */
+document.addEventListener("click", e => {
+  const boton = e.target.closest(".bx .bt:not(.s)");
+  if (!boton) return;
+
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  buscarNieveRadar();
+}, true);
+
+/* Buscar pulsando Enter */
+document.addEventListener("keydown", e => {
+  if (e.target.id !== "q" || e.key !== "Enter") return;
+
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  buscarNieveRadar();
+}, true);
+
+
+/* 4. BOTONES DE CONSULTA DE LAS ESTACIONES */
+
+document.addEventListener("click", e => {
+  const boton = e.target.closest("#ski-list button");
+  if (!boton) return;
+
+  e.preventDefault();
+  e.stopImmediatePropagation();
+
+  const tarjeta = boton.closest(".ski-card");
+  const nombre = tarjeta?.querySelector("h3")?.textContent.trim();
+  const estacion = D.find(d => d.e[0] === nombre);
+
+  if (estacion) {
+    ver(
+      estacion.e[2],
+      estacion.e[3],
+      estacion.e[0],
+      estacion.e[1]
+    );
+  } else {
+    console.warn("No se encontró la estación:", nombre);
+  }
+}, true);
+
+
+/* 5. ACTUALIZAR LOS DATOS CON LAS FUNCIONES CORREGIDAS */
+
+cargar();
+
+</script>
+
+<style>
+/* Resumen meteorológico compacto */
+.weather-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.weather-summary-card {
+  min-width: 0;
+  padding: 14px;
+  border-radius: 17px;
+  border: 1px solid rgba(255,255,255,.13);
+  background: linear-gradient(
+    145deg,
+    rgba(255,255,255,.10),
+    rgba(255,255,255,.035)
+  );
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.weather-summary-top {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--mu);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.weather-summary-icon {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  border-radius: 11px;
+  color: #7dd3fc;
+  background: rgba(56,189,248,.13);
+}
+
+.weather-summary-icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+.weather-summary-value {
+  color: white;
+  font-size: 25px;
+  font-weight: 900;
+  line-height: 1.1;
+}
+
+.weather-summary-card:last-child {
+  grid-column: span 1;
+}
+
+@media(max-width: 420px) {
+  .weather-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .weather-summary-card {
+    padding: 11px;
+  }
+  .weather-summary-value {
+    font-size: 22px;
+  }
+}
+</style>
+
+<script>
+/* ===== RESUMEN METEOROLÓGICO COMPACTO ===== */
+
+ver = async function(lat, lon, nombre, region) {
+  go("lugar");
+
+  const caja = $("#lg2");
+  caja.innerHTML =
+    '<p class="mu">Consultando la previsión meteorológica...</p>';
+
+  try {
+    const url = OM +
+      "latitude=" + lat +
+      "&longitude=" + lon +
+      "&current=temperature_2m,apparent_temperature,relative_humidity_2m,cloud_cover,wind_speed_10m,wind_gusts_10m" +
+      "&hourly=temperature_2m,apparent_temperature,snow_depth,snowfall,precipitation,precipitation_probability,wind_speed_10m,wind_gusts_10m,cloud_cover,freezing_level_height" +
+      "&daily=temperature_2m_max,temperature_2m_min,snowfall_sum,precipitation_sum,precipitation_probability_max" +
+      "&forecast_days=7&timezone=auto";
+
+    const d = await J(url);
+    const c = d.current;
+    const H = d.hourly;
+    const i = h0();
+
+    const nieve24 = H.snowfall
+      .slice(i, i + 24)
+      .reduce((a, v) => a + (v || 0), 0);
+
+    const probabilidad = Math.max(
+      0,
+      ...H.precipitation_probability
+        .slice(i, i + 24)
+        .filter(v => v != null)
+    );
+
+    const tipoPrecipitacion =
+      nieve24 > 0.1 ? "Probabilidad de nieve" : "Probabilidad de lluvia";
+
+    const cota = H.freezing_level_height[i];
+
+    const icono = (contenido) => `
+      <svg viewBox="0 0 24 24" fill="none"
+        stroke="currentColor" stroke-width="1.8"
+        stroke-linecap="round" stroke-linejoin="round"
+        aria-hidden="true">${contenido}</svg>`;
+
+    const tarjeta = (svg, titulo, valor) => `
+      <div class="weather-summary-card">
+        <div class="weather-summary-top">
+          <span class="weather-summary-icon">${icono(svg)}</span>
+          <span>${titulo}</span>
+        </div>
+        <div class="weather-summary-value">${valor}</div>
+      </div>`;
+
+    caja.innerHTML = `
+      <div class="rg" style="margin-top:20px">
+        ${region || "PREVISIÓN METEOROLÓGICA"}
+      </div>
+
+      <h2 style="margin:2px 0 8px">${nombre}</h2>
+      <p class="mu">Resumen de las condiciones meteorológicas actuales.</p>
+
+      <section class="weather-panel">
+        <div class="weather-panel-title">Condiciones actuales</div>
+
+        <div class="weather-summary-grid">
+          ${tarjeta(
+            '<path d="M14 14.76V5a3 3 0 0 1 6 0v9.76a5 5 0 1 1-6 0Z"/><path d="M17 11v8"/>',
+            "Temperatura",
+            Math.round(c.temperature_2m) + "°C"
+          )}
+
+          ${tarjeta(
+            '<path d="M14 14.76V5a3 3 0 0 1 6 0v9.76a5 5 0 1 1-6 0Z"/><path d="M17 11v8"/><path d="M4 5h4M6 3v4"/>',
+            "Sensación térmica",
+            Math.round(c.apparent_temperature) + "°C"
+          )}
+
+          ${tarjeta(
+            nieve24 > 0.1
+              ? '<path d="M12 2v20M4 7l16 10M4 17 20 7M8 4l4 3 4-3M8 20l4-3 4 3"/>'
+              : '<path d="M7 14a4 4 0 0 1 .5-8A6 6 0 0 1 19 7a3.5 3.5 0 0 1 0 7H7Z"/><path d="m9 17-1 3m6-3-1 3"/>',
+            tipoPrecipitacion,
+            probabilidad + "%"
+          )}
+
+          ${tarjeta(
+            '<path d="M7 18h11a4 4 0 0 0 .5-8A6 6 0 0 0 7 9a4.5 4.5 0 0 0 0 9Z"/>',
+            "Nubosidad",
+            c.cloud_cover + "%"
+          )}
+
+          ${tarjeta(
+            '<path d="m2 20 8-14 4 7 3-5 5 12H2Z"/><path d="m7 11 3 2 2-2"/>',
+            "Cota de nieve estimada",
+            cota == null ? "N/D" : Math.round(cota / 10) * 10 + " m"
+          )}
+        </div>
+      </section>
+
+      <h2>Previsión hora a hora</h2>
+      <div class="cd">
+        <div id="chips"></div>
+        <canvas id="cv"></canvas>
+        <div class="mu" id="tt" style="min-height:44px;margin-top:8px"></div>
+        <p class="mu" style="margin-top:6px">
+          Selecciona las variables y mueve el ratón o el dedo por el gráfico.
+        </p>
+      </div>
+
+      <h2>Previsión para los próximos 7 días</h2>
+      <div class="weekly-forecast">
+        ${d.daily.time.map((fecha, k) => `
+          <div class="forecast-day">
+            <div class="forecast-date">
+              ${new Date(fecha).toLocaleDateString("es", {
+                weekday: "short",
+                day: "numeric"
+              })}
+            </div>
+
+            <div class="forecast-temp">
+              ${Math.round(d.daily.temperature_2m_max[k])}°
+              <span>${Math.round(d.daily.temperature_2m_min[k])}°</span>
+            </div>
+
+            <div class="forecast-line"></div>
+
+            <div class="forecast-info">
+              <span>Nieve: ${d.daily.snowfall_sum[k]} cm</span>
+              <span>Precipitación: ${d.daily.precipitation_sum[k]} mm</span>
+              <span>Probabilidad: ${d.daily.precipitation_probability_max[k]}%</span>
+            </div>
+          </div>
+        `).join("")}
+      </div>
+
+      <h2>Estación oficial de AEMET más cercana</h2>
+      <div class="cd mu" id="ae">Consultando...</div>
+    `;
+
+    graf2(H);
+    aemet(lat, lon);
+
+  } catch (error) {
+    console.error("Error en la previsión:", error);
+    caja.innerHTML = `
+      <div class="cd">
+        <h2>No se ha podido cargar la previsión</h2>
+        <p class="mu">${error.message}</p>
+      </div>
+    `;
+  }
+};
+</script>
+
+<style>
+/* ==========================================
+   NIEVERADAR ES — SISTEMA LIQUID GLASS
+   Cristal translúcido global
+   ========================================== */
+
+/* Tarjetas generales */
+.cd,
+.weather-panel,
+.weather-metric,
+.forecast-day {
+  background: linear-gradient(
+    145deg,
+    rgba(255,255,255,0.13),
+    rgba(255,255,255,0.055)
+  ) !important;
+
+  -webkit-backdrop-filter: blur(20px) saturate(145%);
+  backdrop-filter: blur(20px) saturate(145%);
+
+  border: 1px solid rgba(255,255,255,0.19) !important;
+
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.13),
+    0 8px 25px rgba(0,0,0,0.12);
+
+  transition:
+    background 0.25s ease,
+    border-color 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+/* Tarjetas interactivas */
+.cd.k:hover,
+.weather-metric:hover,
+.forecast-day:hover {
+  background: rgba(255,255,255,0.16) !important;
+
+  border-color: rgba(255,255,255,0.30) !important;
+
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.2),
+    0 12px 30px rgba(0,0,0,0.18);
+}
+
+/* Paneles meteorológicos */
+.weather-panel {
+  background: rgba(12,35,62,0.38) !important;
+}
+
+/* Previsión de siete días */
+.weekly-forecast .forecast-day {
+  background: rgba(12,35,62,0.40) !important;
+  border-radius: 20px;
+}
+
+/* Tarjetas de estaciones */
+.ski-card {
+  background: rgba(255,255,255,0.09);
+}
+
+/* Bordes de cristal más suaves */
+.weather-row,
+.weather-panel-title {
+  border-color: rgba(255,255,255,0.13);
+}
+
+/* Mejor lectura de los datos */
+.cd h3,
+.forecast-day,
+.weather-value,
+.weather-panel-title {
+  text-shadow: 0 1px 8px rgba(0,0,0,0.12);
+}
+
+/* Adaptación a móviles */
+@media(max-width:640px) {
+  .cd,
+  .weather-panel,
+  .weather-metric,
+  .forecast-day {
+    -webkit-backdrop-filter: blur(15px) saturate(140%);
+    backdrop-filter: blur(15px) saturate(140%);
+  }
+}
+
+/* Compatibilidad con usuarios que reducen animaciones */
+@media(prefers-reduced-motion:reduce) {
+  .cd,
+  .weather-panel,
+  .weather-metric,
+  .forecast-day {
+    transition: none;
+  }
+}
+</style>
+
+
+<style id="nr-liquid-glass-responsive">
+/* ===== NieveRadar ES · actualización visual y responsive ===== */
+
+/* Liquid Glass: cristal translúcido, no superficies de color sólido */
+.cd,
+.weather-panel,
+.weather-summary-card,
+.forecast-day,
+.ski-card,
+#rk,
+#ahora > .cd,
+#lugar #lg2 > .cd {
+  background: linear-gradient(145deg,
+    rgba(255,255,255,.075),
+    rgba(255,255,255,.018)) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(165%);
+  backdrop-filter: blur(28px) saturate(165%);
+  border: 1px solid rgba(255,255,255,.16) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.18),
+    inset 0 -1px 0 rgba(255,255,255,.035),
+    0 12px 32px rgba(0,0,0,.13);
+}
+.weather-panel {
+  background: linear-gradient(135deg,rgba(255,255,255,.055),rgba(255,255,255,.012)) !important;
+}
+.forecast-day,
+.weather-summary-card,
+.ski-card {
+  background: rgba(255,255,255,.045) !important;
+}
+.cd.k:hover,
+.forecast-day:hover,
+.ski-card:hover {
+  background: rgba(255,255,255,.105) !important;
+  border-color: rgba(255,255,255,.28) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 16px 38px rgba(0,0,0,.2);
+}
+.weather-row,.weather-panel-title { border-color:rgba(255,255,255,.12) !important; }
+.weather-summary-icon { background:rgba(255,255,255,.075) !important; border:1px solid rgba(255,255,255,.12); }
+.nr-weather-now { -webkit-backdrop-filter:blur(24px) saturate(155%); backdrop-filter:blur(24px) saturate(155%); }
+#nv { z-index:1; }
+.tab { z-index:2; }
+
+/* Cabecera: más limpia y legible sobre la fotografía */
+.hero {
+  isolation:isolate;
+  background-color:#0b3156;
+  background-position:center 45% !important;
+  background-size:cover !important;
+  box-shadow:0 24px 60px rgba(0,0,0,.18);
+}
+.hero::before {
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:1;
+  background:linear-gradient(180deg,rgba(4,20,39,.32),rgba(7,38,69,.20) 48%,rgba(7,35,62,.08));
+  pointer-events:none;
+}
+.hero h1 {
+  color:#fff;
+  letter-spacing:-2.8px;
+  text-shadow:0 3px 24px rgba(0,0,0,.38);
+}
+.hero p {
+  color:#f1f8ff;
+  text-shadow:0 2px 12px rgba(0,0,0,.35);
+  font-weight:600;
+}
+.hero > svg { z-index:2; pointer-events:none; }
+.hero .bx { z-index:4; }
+
+/* Estaciones: separación suave y uniforme */
+#ski-list {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));
+  gap:17px;
+}
+.ski-card { min-width:0; }
+.ski-weather { gap:13px; }
+.ski-weather > div { min-width:0; }
+.ski-weather strong { display:block; }
+
+/* Navegación móvil: menú hamburguesa */
+#nr-menu-toggle {
+  display:none;
+  align-items:center;
+  justify-content:center;
+  width:44px;
+  height:42px;
+  flex:0 0 44px;
+  color:#fff;
+  background:rgba(255,255,255,.09);
+  border:1px solid rgba(255,255,255,.16);
+  border-radius:13px;
+  font-size:23px;
+  line-height:1;
+}
+#nr-menu-toggle:focus-visible,
+nav button:focus-visible,
+.bx button:focus-visible,
+.chip:focus-visible {
+  outline:2px solid #bae6fd;
+  outline-offset:3px;
+}
+
+/* Buscador: iconos y espacios mejor distribuidos */
+.bx { box-shadow:0 14px 36px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.8); }
+.bx input { min-width:0; }
+#sg { z-index:20; max-height:280px; overflow-y:auto; }
+#sg div { padding:12px 15px; }
+
+/* Gráfica: zona táctil y lectura */
+#cv { width:100%; max-width:100%; touch-action:pan-y; }
+#chips { display:flex; flex-wrap:wrap; gap:7px; margin-bottom:12px; }
+#chips .chip { margin:0; padding:8px 13px; }
+#tt {
+  min-height:54px !important;
+  padding:12px 14px;
+  border-radius:14px;
+  background:rgba(255,255,255,.055);
+  border:1px solid rgba(255,255,255,.11);
+  color:#dcecff;
+  font-size:14px;
+  line-height:1.65;
+}
+.nr-weather-now {
+  display:flex;
+  align-items:center;
+  gap:13px;
+  margin:16px 0 8px;
+  padding:13px 15px;
+  border-radius:17px;
+  background:rgba(255,255,255,.045);
+  border:1px solid rgba(255,255,255,.12);
+}
+.nr-weather-now svg { width:36px;height:36px;flex:0 0 36px;color:#c5eaff; }
+.nr-weather-now strong { display:block;color:#fff;font-size:16px; }
+.nr-weather-now span { color:var(--mu);font-size:12px; }
+
+/* SVG meteorológicos consistentes */
+.nr-weather-icon { width:23px;height:23px;display:inline-block;vertical-align:middle; }
+.ski-weather-icon { width:20px;height:20px;color:#b9e8ff;vertical-align:middle;margin-right:5px; }
+
+/* Adaptación móvil */
+@media(max-width:640px) {
+  nav {
+    display:flex;
+    flex-wrap:wrap;
+    gap:7px;
+    padding:9px 14px;
+    overflow:visible;
+  }
+  nav .logo { font-size:18px; }
+  #nr-menu-toggle { display:flex; }
+  nav > button[data-t] { display:none; }
+  nav.open > button[data-t] {
+    display:block;
+    flex:1 1 calc(50% - 7px);
+    text-align:left;
+    padding:11px 12px;
+    background:rgba(255,255,255,.055);
+    border:1px solid rgba(255,255,255,.09);
+  }
+  nav.open > button[data-t].on {
+    background:rgba(56,189,248,.18);
+    border-color:rgba(125,211,252,.35);
+  }
+  .tab { padding:17px 13px 38px; }
+  .hero { padding:48px 15px 95px; border-radius:22px; }
+  .hero h1 { font-size:clamp(35px,10vw,52px); letter-spacing:-2px; }
+  .hero p { font-size:15px; max-width:390px; }
+  .bx {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    gap:7px;
+    padding:8px;
+    margin-top:20px !important;
+    border-radius:16px;
+  }
+  .bx input {
+    grid-column:1 / -1;
+    width:100%;
+    min-height:45px;
+    padding:10px 11px;
+    border-radius:10px;
+    background:rgba(255,255,255,.96);
+    font-size:16px;
+  }
+  .bx .bt { min-width:0; padding:10px 8px; font-size:13px; }
+  #sg { grid-row:3; }
+  #ski-list { grid-template-columns:minmax(0,1fr); gap:15px; }
+  .ski-weather { gap:8px; }
+  .ski-weather strong { font-size:17px; }
+  #tt { font-size:13px; }
+}
+@media(min-width:641px) and (max-width:900px) {
+  nav { gap:2px; padding-left:2%; padding-right:2%; }
+  nav button { padding:8px 9px; font-size:13px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .cd,.weather-panel,.weather-summary-card,.forecast-day,.ski-card { transition:none !important; }
+}
+</style>
+
+<script id="nr-functional-upgrade">
+(() => {
+  "use strict";
+
+  /* Menú móvil accesible */
+  const nav = document.querySelector("nav");
+  if (nav && !document.getElementById("nr-menu-toggle")) {
+    const toggle = document.createElement("button");
+    toggle.id = "nr-menu-toggle";
+    toggle.type = "button";
+    toggle.setAttribute("aria-label","Abrir menú");
+    toggle.setAttribute("aria-expanded","false");
+    toggle.innerHTML = '<span aria-hidden="true">☰</span>';
+    const logo = nav.querySelector(".logo");
+    if (logo) logo.insertAdjacentElement("afterend",toggle);
+    else nav.prepend(toggle);
+    toggle.addEventListener("click",() => {
+      const open = nav.classList.toggle("open");
+      toggle.setAttribute("aria-expanded",String(open));
+      toggle.setAttribute("aria-label",open ? "Cerrar menú" : "Abrir menú");
+      toggle.innerHTML = `<span aria-hidden="true">${open ? "×" : "☰"}</span>`;
+    });
+    nav.querySelectorAll("button[data-t]").forEach(button => {
+      button.addEventListener("click",() => {
+        nav.classList.remove("open");
+        toggle.setAttribute("aria-expanded","false");
+        toggle.setAttribute("aria-label","Abrir menú");
+        toggle.innerHTML = '<span aria-hidden="true">☰</span>';
+      });
+    });
+  }
+
+  /* Iconos meteorológicos SVG de una misma familia */
+  const paths = {
+    sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/>',
+    cloud:'<path d="M20 16.2A4.5 4.5 0 0 0 18 7.5a6.5 6.5 0 0 0-12.4 2A4.5 4.5 0 0 0 6 18h12"/>',
+    partly:'<path d="M12 3v2m-7.1.9 1.4 1.4M3 13h2"/><path d="M20 17a4 4 0 0 0-1.8-7.5 6 6 0 0 0-11.5 1.8A4 4 0 0 0 7 19h11"/>',
+    rain:'<path d="M20 15.5A4.5 4.5 0 0 0 18 7a6.5 6.5 0 0 0-12.4 2A4.5 4.5 0 0 0 6 17h12"/><path d="m8 20-1 2m6-2-1 2m6-2-1 2"/>',
+    snow:'<path d="M12 2v20M4 7l16 10M4 17 20 7M8 4l4 3 4-3M8 20l4-3 4 3"/>',
+    storm:'<path d="M20 15.5A4.5 4.5 0 0 0 18 7a6.5 6.5 0 0 0-12.4 2A4.5 4.5 0 0 0 6 17h12"/><path d="m13 17-3 4h3l-1 3 4-5h-3l1-2"/>',
+    thermometer:'<path d="M14 14.8V5a3 3 0 0 0-6 0v9.8a5 5 0 1 0 6 0Z"/><path d="M11 11v7"/>',
+    wind:'<path d="M3 8h13a3 3 0 1 0-3-3M2 12h17a3 3 0 1 1-3 3M4 16h7"/>'
+  };
+  const svg = (name,cls="nr-weather-icon") =>
+    `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name] || paths.cloud}</svg>`;
+  const iconForCode = code => {
+    if (code === 0) return "sun";
+    if ([1,2].includes(code)) return "partly";
+    if (code === 3 || [45,48].includes(code)) return "cloud";
+    if ([71,73,75,77,85,86].includes(code)) return "snow";
+    if ([95,96,99].includes(code)) return "storm";
+    if ([51,53,55,56,57,61,63,65,66,67,80,81,82].includes(code)) return "rain";
+    return "cloud";
+  };
+
+  /* Las horas de Open-Meteo ya vienen en la zona horaria del punto consultado. */
+  let nrTimes = [];
+  let nrHourly = null;
+  let nrSelected = "temp";
+  let nrCurrentIndex = 0;
+  let nrStartIndex = 0;
+
+  const variables = {
+    temp:{name:"Temperatura",key:"temperature_2m",unit:"°C",type:"line"},
+    sens:{name:"Sensación térmica",key:"apparent_temperature",unit:"°C",type:"line"},
+    nieve:{name:"Nieve",key:"snowfall",unit:"cm",type:"bar"},
+    prec:{name:"Precipitación",key:"precipitation",unit:"mm",type:"bar"},
+    prob:{name:"Probabilidad",key:"precipitation_probability",unit:"%",type:"line"},
+    viento:{name:"Viento",key:"wind_speed_10m",unit:"km/h",type:"line"},
+    rachas:{name:"Rachas",key:"wind_gusts_10m",unit:"km/h",type:"line"},
+    nubes:{name:"Nubosidad",key:"cloud_cover",unit:"%",type:"line"}
+  };
+
+  function localHourLabel(value) {
+    if (!value) return "";
+    const match = value.match(/T(\d{2}):(\d{2})/);
+    return match ? `${match[1]}:${match[2]}` : "";
+  }
+  function localDateLabel(value) {
+    if (!value) return "";
+    const date = value.slice(0,10).split("-").reverse().join("/");
+    return date;
+  }
+  function drawChart(activeIndex = null) {
+    const canvas = document.getElementById("cv");
+    if (!canvas || !nrHourly || !nrTimes.length) return;
+    const key = variables[nrSelected];
+    const raw = nrHourly[key.key] || [];
+    const count = Math.min(48, nrTimes.length - nrStartIndex, raw.length - nrStartIndex);
+    if (count < 2) return;
+
+    const values = raw.slice(nrStartIndex,nrStartIndex+count).map(v => v == null ? 0 : Number(v));
+    const width = Math.max(280, Math.floor(canvas.parentElement.clientWidth - 30));
+    const height = 285;
+    const ratio = Math.min(window.devicePixelRatio || 1,2);
+    canvas.style.width = width + "px";
+    canvas.style.height = height + "px";
+    canvas.width = Math.floor(width * ratio);
+    canvas.height = Math.floor(height * ratio);
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(ratio,0,0,ratio,0,0);
+
+    const left = 43, right = 14, top = 24, bottom = 38;
+    const plotW = width-left-right, plotH = height-top-bottom;
+    let min = Math.min(...values), max = Math.max(...values);
+    if (key.type === "bar" || key.unit === "%") min = 0;
+    if (max-min < 1) { max += .5; min -= .5; }
+    const pad = (max-min)*.12;
+    if (key.type !== "bar" && key.unit !== "%") { min -= pad; max += pad; }
+    const x = i => left + (i/(count-1))*plotW;
+    const y = v => top + (max-v)/(max-min)*plotH;
+
+    ctx.clearRect(0,0,width,height);
+    /* Guías horizontales y escala */
+    ctx.font = "11px system-ui";
+    ctx.textAlign = "right";
+    for (let j=0;j<=4;j++) {
+      const val = max-(max-min)*j/4;
+      const yy = top+plotH*j/4;
+      ctx.strokeStyle = "rgba(255,255,255,.12)";
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(left,yy); ctx.lineTo(width-right,yy); ctx.stroke();
+      ctx.fillStyle = "rgba(220,237,255,.72)";
+      ctx.fillText(Number(val.toFixed(1)) + key.unit,left-8,yy+4);
+    }
+
+    /* Fondo de las horas que aún no han pasado */
+    ctx.fillStyle = "rgba(125,211,252,.055)";
+    const currentX = x(Math.max(0,Math.min(count-1,nrCurrentIndex-nrStartIndex)));
+    ctx.fillRect(currentX,top,width-right-currentX,plotH);
+
+    if (key.type === "bar") {
+      const slot = plotW/count;
+      values.forEach((v,i) => {
+        const yy = y(v);
+        const grad = ctx.createLinearGradient(0,yy,0,top+plotH);
+        grad.addColorStop(0,"rgba(125,211,252,.95)");
+        grad.addColorStop(1,"rgba(56,189,248,.22)");
+        ctx.fillStyle = grad;
+        const barH = Math.max(1,top+plotH-yy);
+        const bx = x(i)-slot*.29;
+        const bw = slot*.58;
+        ctx.fillRect(bx,yy,bw,barH);
+      });
+    } else {
+      ctx.beginPath();
+      values.forEach((v,i) => {
+        const px=x(i), py=y(v);
+        if (i===0) ctx.moveTo(px,py);
+        else {
+          const prevX=x(i-1), prevY=y(values[i-1]);
+          const mid=(prevX+px)/2;
+          ctx.quadraticCurveTo(mid,prevY,mid,(prevY+py)/2);
+          ctx.quadraticCurveTo(mid,py,px,py);
+        }
+      });
+      if (nrSelected === "temp" || nrSelected === "sens") {
+        const gradient=ctx.createLinearGradient(0,top,0,top+plotH);
+        gradient.addColorStop(0,"#fb7185");
+        gradient.addColorStop(.28,"#fb923c");
+        gradient.addColorStop(.58,"#38bdf8");
+        gradient.addColorStop(1,"#a78bfa");
+        ctx.strokeStyle=gradient;
+      } else {
+        ctx.strokeStyle="#7dd3fc";
+      }
+      ctx.lineWidth=3.4;
+      ctx.lineCap="round";
+      ctx.lineJoin="round";
+      ctx.shadowColor="rgba(125,211,252,.22)";
+      ctx.shadowBlur=10;
+      ctx.stroke();
+      ctx.shadowBlur=0;
+      /* Relleno sutil bajo la curva */
+      ctx.lineTo(x(count-1),top+plotH);
+      ctx.lineTo(x(0),top+plotH);
+      ctx.closePath();
+      const fill=ctx.createLinearGradient(0,top,0,top+plotH);
+      fill.addColorStop(0,"rgba(125,211,252,.13)");
+      fill.addColorStop(1,"rgba(125,211,252,0)");
+      ctx.fillStyle=fill;
+      ctx.fill();
+      /* Volver a dibujar la línea por encima del relleno */
+      ctx.beginPath();
+      values.forEach((v,i) => {
+        const px=x(i),py=y(v);
+        if(i===0)ctx.moveTo(px,py);
+        else {const px0=x(i-1),py0=y(values[i-1]),mid=(px0+px)/2;ctx.quadraticCurveTo(mid,py0,mid,(py0+py)/2);ctx.quadraticCurveTo(mid,py,px,py);}
+      });
+      ctx.strokeStyle = (nrSelected==="temp" || nrSelected==="sens")
+        ? (()=>{const g=ctx.createLinearGradient(0,top,0,top+plotH);g.addColorStop(0,"#fb7185");g.addColorStop(.28,"#fb923c");g.addColorStop(.58,"#38bdf8");g.addColorStop(1,"#a78bfa");return g;})()
+        : "#7dd3fc";
+      ctx.lineWidth=3.4;ctx.stroke();
+    }
+
+    /* Etiquetas de hora en la hora local del lugar */
+    ctx.textAlign="center";
+    ctx.font="11px system-ui";
+    for(let i=0;i<count;i+=6) {
+      ctx.fillStyle="rgba(220,237,255,.76)";
+      ctx.fillText(localHourLabel(nrTimes[nrStartIndex+i]),x(i),height-12);
+    }
+
+    let selected = activeIndex == null
+      ? Math.max(0,Math.min(count-1,nrCurrentIndex-nrStartIndex))
+      : Math.max(0,Math.min(count-1,activeIndex));
+    const selectedX=x(selected), selectedY=y(values[selected]);
+    ctx.strokeStyle="rgba(255,255,255,.72)";
+    ctx.setLineDash([4,5]);
+    ctx.beginPath();ctx.moveTo(selectedX,top);ctx.lineTo(selectedX,top+plotH);ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle="#fff";
+    ctx.shadowColor="rgba(0,0,0,.4)";ctx.shadowBlur=7;
+    ctx.beginPath();ctx.arc(selectedX,selectedY,5.5,0,Math.PI*2);ctx.fill();
+    ctx.shadowBlur=0;
+
+    const time = nrTimes[nrStartIndex+selected] || "";
+    const tooltip = document.getElementById("tt");
+    if (tooltip) {
+      tooltip.innerHTML =
+        `<strong style="color:#fff">${localDateLabel(time)} · ${localHourLabel(time)}</strong>`+
+        `<br><span style="color:#bfe8ff">${key.name}:</span> `+
+        `<strong style="color:#fff;font-size:16px">${values[selected].toFixed(1)} ${key.unit}</strong>`;
+    }
+  }
+
+  function renderChips() {
+    const box=document.getElementById("chips");
+    if(!box)return;
+    box.innerHTML=Object.entries(variables).map(([id,item]) =>
+      `<button type="button" class="chip${nrSelected===id?" on":""}" style="--c:${({temp:"#fb923c",sens:"#f472b6",nieve:"#7dd3fc",prec:"#3b82f6",prob:"#c4b5fd",viento:"#4ade80",rachas:"#facc15",nubes:"#94a3b8"})[id]}" data-chart-var="${id}" aria-pressed="${nrSelected===id}">${item.name}</button>`
+    ).join("");
+    box.querySelectorAll("[data-chart-var]").forEach(button => {
+      button.addEventListener("click",() => {
+        nrSelected=button.dataset.chartVar;
+        renderChips();
+        drawChart();
+      });
+    });
+  }
+
+  /* Reemplaza el selector múltiple por uno exclusivo y el gráfico por una curva legible. */
+  window.graf2 = function(hourly,currentTime) {
+    nrHourly=hourly;
+    nrTimes=hourly.time || [];
+    const found=nrTimes.indexOf(currentTime);
+    nrStartIndex=found>=0?found:Math.max(0,nrTimes.findIndex(t=>t>=currentTime));
+    if(nrStartIndex<0)nrStartIndex=0;
+    nrCurrentIndex=nrStartIndex;
+    renderChips();
+    drawChart();
+    const canvas=document.getElementById("cv");
+    if(canvas) {
+      let lastIndex=null;
+      const choose=e=>{
+        const rect=canvas.getBoundingClientRect();
+        const left=43,right=14;
+        const count=Math.min(48,nrTimes.length-nrStartIndex);
+        const usable=Math.max(1,rect.width-left-right);
+        const localX=(e.clientX-rect.left-left)/usable;
+        const idx=Math.round(Math.max(0,Math.min(1,localX))*(count-1));
+        lastIndex=idx;
+        drawChart(idx);
+      };
+      canvas.onpointermove=choose;
+      canvas.onpointerdown=e=>{choose(e);if(e.pointerType==="touch")canvas.setPointerCapture?.(e.pointerId);};
+      canvas.onpointerleave=()=>{lastIndex=null;drawChart();};
+    }
+  };
+  window.tg = function(id) {
+    if (variables[id]) {
+      nrSelected=id;
+      renderChips();
+      drawChart();
+    }
+  };
+  window.dib = function(index) { drawChart(index == null ? null : index); };
+  window.addEventListener("resize",()=>{if(nrHourly)drawChart();});
+
+  /* Pronóstico renovado: usa hora local del punto y añade iconos SVG. */
+  window.ver = async function(lat,lon,nombre,region) {
+    if (typeof go==="function") go("lugar");
+    const box=document.getElementById("lg2");
+    if(!box)return;
+    box.innerHTML='<p class="mu" style="margin-top:20px">Consultando la previsión meteorológica...</p>';
+    try {
+      const url = OM +
+        "latitude="+encodeURIComponent(lat)+
+        "&longitude="+encodeURIComponent(lon)+
+        "&current=temperature_2m,apparent_temperature,relative_humidity_2m,cloud_cover,wind_speed_10m,wind_gusts_10m,weather_code"+
+        "&hourly=temperature_2m,apparent_temperature,snow_depth,snowfall,precipitation,precipitation_probability,wind_speed_10m,wind_gusts_10m,cloud_cover,freezing_level_height,weather_code"+
+        "&daily=temperature_2m_max,temperature_2m_min,snowfall_sum,precipitation_sum,precipitation_probability_max,weather_code"+
+        "&forecast_days=7&timezone=auto";
+      const d=await J(url);
+      const c=d.current,H=d.hourly;
+      const times=H.time || [];
+      let start=times.indexOf(c.time);
+      if(start<0) start=Math.max(0,times.findIndex(t=>t>=c.time));
+      if(start<0)start=0;
+      const snowNow=H.snow_depth?.[start] ?? 0;
+      const snow24=(H.snowfall||[]).slice(start,start+24).reduce((a,v)=>a+(v||0),0);
+      const probability=Math.max(0,...(H.precipitation_probability||[]).slice(start,start+24).filter(v=>v!=null));
+      const freezing=H.freezing_level_height?.[start];
+      const conditionIcon=svg(iconForCode(c.weather_code));
+      const conditionText=({0:"Despejado",1:"Mayormente despejado",2:"Parcialmente nuboso",3:"Cubierto",45:"Niebla",48:"Niebla",51:"Llovizna",53:"Llovizna",55:"Llovizna",61:"Lluvia",63:"Lluvia",65:"Lluvia intensa",71:"Nevada",73:"Nevada",75:"Nevada intensa",80:"Chubascos",81:"Chubascos",82:"Chubascos intensos",85:"Chubascos de nieve",86:"Chubascos de nieve",95:"Tormenta",96:"Tormenta",99:"Tormenta"})[c.weather_code] || "Condiciones actuales";
+      const icon = key => svg(key,"weather-svg");
+      const metric=(ico,label,value)=>`<div class="weather-summary-card"><div class="weather-summary-top"><span class="weather-summary-icon">${icon(ico)}</span><span>${label}</span></div><div class="weather-summary-value">${value}</div></div>`;
+
+      box.innerHTML=`
+        <div class="rg" style="margin-top:20px">${region || "PREVISIÓN METEOROLÓGICA"}</div>
+        <h2 style="margin:2px 0 8px">${nombre}</h2>
+        <p class="mu">Previsión meteorológica en la zona seleccionada.</p>
+        <div class="nr-weather-now">${conditionIcon}<div><strong>${conditionText} · ${Math.round(c.temperature_2m)} °C</strong><span>Ahora mismo en la hora local del lugar</span></div></div>
+        <section class="weather-panel">
+          <div class="weather-panel-title">Condiciones actuales</div>
+          <div class="weather-summary-grid">
+            ${metric("thermometer","Sensación térmica",Math.round(c.apparent_temperature)+" °C")}
+            ${metric("cloud","Nubosidad",c.cloud_cover+"%")}
+            ${metric("wind","Viento",Math.round(c.wind_speed_10m)+" km/h")}
+            ${metric("wind","Rachas",Math.round(c.wind_gusts_10m)+" km/h")}
+            ${metric("cloud","Humedad",c.relative_humidity_2m+"%")}
+            ${metric("snow","Espesor de nieve",Math.round(snowNow*100)+" cm")}
+            ${metric("snow","Nieve prevista 24 h","+"+snow24.toFixed(1)+" cm")}
+            ${metric("rain","Probabilidad precipitación",probability+"%")}
+            ${metric("mountain","Cota de congelación",freezing==null?"N/D":Math.round(freezing/10)*10+" m")}
+          </div>
+        </section>
+        <h2>Previsión hora a hora</h2>
+        <div class="cd">
+          <div id="chips"></div>
+          <canvas id="cv" aria-label="Gráfico de previsión horaria"></canvas>
+          <div class="mu" id="tt" style="min-height:54px;margin-top:8px"></div>
+          <p class="mu" style="margin-top:8px">Elige una sola variable. Desliza el dedo o mueve el cursor sobre la gráfica para consultar cada hora.</p>
+        </div>
+        <h2>Previsión para los próximos 7 días</h2>
+        <div class="weekly-forecast">
+          ${d.daily.time.map((date,k)=>{
+            const code=d.daily.weather_code?.[k];
+            const iconName=iconForCode(code);
+            const dayDate=new Date(date+"T12:00:00");
+            const dayName=new Intl.DateTimeFormat("es-ES",{weekday:"short",day:"numeric"}).format(dayDate);
+            return `<div class="forecast-day">
+              <div class="forecast-date">${dayName}</div>
+              <div style="display:flex;align-items:center;gap:8px;margin:10px 0">${svg(iconName)}<div class="forecast-temp" style="margin:0">${Math.round(d.daily.temperature_2m_max[k])}° <span>${Math.round(d.daily.temperature_2m_min[k])}°</span></div></div>
+              <div class="forecast-line"></div>
+              <div class="forecast-info">
+                <span>${icon("snow")} Nieve: ${Number(d.daily.snowfall_sum[k]||0).toFixed(1)} cm</span>
+                <span>${icon("rain")} Precipitación: ${Number(d.daily.precipitation_sum[k]||0).toFixed(1)} mm</span>
+                <span>${icon("cloud")} Probabilidad: ${d.daily.precipitation_probability_max[k]}%</span>
+              </div>
+            </div>`;
+          }).join("")}
+        </div>
+        <h2>Estación oficial de AEMET más cercana</h2>
+        <div class="cd mu" id="ae">Consultando...</div>`;
+      window.graf2(H,c.time);
+      if(typeof aemet==="function") aemet(lat,lon);
+    } catch(error) {
+      console.error("Error en la previsión:",error);
+      box.innerHTML=`<div class="cd"><h2>No se ha podido cargar la previsión</h2><p class="mu">${error.message}</p><p class="mu">Comprueba la conexión e inténtalo de nuevo.</p></div>`;
+    }
+  };
+
+  /* Re-render de estaciones con pequeños iconos vectoriales y espacio consistente. */
+  window.renderEstaciones = function() {
+    const box=document.getElementById("ski-list");
+    if(!box)return;
+    if(!Array.isArray(D)||!D.length) {
+      box.innerHTML='<p class="mu">Todavía no hay datos disponibles.</p>';
+      return;
+    }
+    box.innerHTML=D.map(d=>`
+      <article class="cd ski-card">
+        <div class="rg">${d.e[1]}</div>
+        <h3>${d.e[0]}</h3>
+        <div class="ski-weather">
+          <div><span class="mu">${svg("thermometer","ski-weather-icon")} Temperatura</span><strong>${d.t}°C</strong></div>
+          <div><span class="mu">${svg("snow","ski-weather-icon")} Nieve acumulada</span><strong>${d.cm} cm</strong></div>
+          <div><span class="mu">${svg("snow","ski-weather-icon")} Nieve prevista 24 h</span><strong>+${d.s} cm</strong></div>
+        </div>
+        <div class="ski-status"><span class="ski-dot"></span>Estado de pistas: pendiente de consultar</div>
+        <button class="bt" type="button" data-ski="${d.e[0]}">Consultar previsión meteorológica</button>
+      </article>`).join("");
+    box.querySelectorAll("[data-ski]").forEach(button=>{
+      button.addEventListener("click",()=>{
+        const station=D.find(item=>item.e[0]===button.dataset.ski);
+        if(station)ver(station.e[2],station.e[3],station.e[0],station.e[1]);
+      });
+    });
+  };
+
+  /* Para el listado de estaciones (todas en la península) usa la hora de la respuesta,
+     no la hora del dispositivo, al cortar las próximas 24 horas. */
+  const oldLoad = window.cargar;
+  if (typeof oldLoad === "function") {
+    window.cargar = async function() {
+      try {
+        const url=OM+"latitude="+E.map(e=>e[2]).join(",")+
+          "&longitude="+E.map(e=>e[3]).join(",")+
+          "&current=temperature_2m"+
+          "&hourly=snow_depth,snowfall,precipitation_probability,wind_gusts_10m,freezing_level_height"+
+          "&forecast_days=2&timezone=auto";
+        const response=await J(url);
+        const data=Array.isArray(response)?response:[response];
+        D=data.map((d,k)=>{
+          const times=d.hourly.time||[];
+          let hour=times.indexOf(d.current.time);
+          if(hour<0)hour=Math.max(0,times.findIndex(t=>t>=d.current.time));
+          const snow=d.hourly.snowfall.slice(hour,hour+24);
+          const snow24=snow.reduce((a,v)=>a+(v||0),0);
+          const gusts=d.hourly.wind_gusts_10m.slice(hour,hour+24);
+          const gust=Math.max(0,...gusts);
+          const freezing=d.hourly.freezing_level_height[hour];
+          return {
+            e:E[k],cm:Math.round((d.hourly.snow_depth[hour]||0)*100),
+            t:Math.round(d.current.temperature_2m),s:+snow24.toFixed(1),
+            p:Math.max(0,...d.hourly.precipitation_probability.slice(hour,hour+24).filter(v=>v!=null)),
+            g:Math.round(gust),cota:freezing==null?"N/D":Math.round(freezing/10)*10,
+            h:snow.slice(0,12),n:lvl(snow24,gust)
+          };
+        });
+        pintar();
+        if(typeof renderEstaciones==="function")renderEstaciones();
+      } catch(error) {
+        console.error("Error cargando estaciones:",error);
+        const target=document.getElementById("gi");
+        if(target)target.innerHTML='<p class="mu">No se han podido cargar las estaciones. '+error.message+'</p>';
+      }
+    };
+    /* Se lanza una carga corregida para sustituir los cálculos iniciales del reloj del navegador. */
+    window.cargar();
+  }
+
+})();
+</script>
+
+
+<style id="nr-hero-contrast-fix">
+/* Más contraste en la cabecera cuando la imagen de nieve es muy clara */
+.hero::before {
+  background: linear-gradient(180deg, rgba(226,242,255,.30), rgba(207,230,249,.18) 52%, rgba(7,35,62,.10)) !important;
+}
+.hero h1 {
+  color: #07345d !important;
+  text-shadow: 0 2px 0 rgba(255,255,255,.72), 0 5px 18px rgba(255,255,255,.48) !important;
+}
+.hero p {
+  color: #123d61 !important;
+  text-shadow: 0 1px 0 rgba(255,255,255,.82), 0 2px 10px rgba(255,255,255,.42) !important;
+}
+/* El texto del buscador queda oscuro incluso sobre fondos claros */
+.bx { background: rgba(255,255,255,.96) !important; }
+.bx input, #q { color: #102a43 !important; -webkit-text-fill-color: #102a43 !important; }
+.bx input::placeholder, #q::placeholder { color: #52677b !important; opacity: 1 !important; }
+</style>
+
+
+<style id="nr-hero-clean-finish">
+/* Cabecera: conservar el destello, pero eliminar la sombra/franja bajo el texto. */
+.hero::before {
+  background: transparent !important;
+}
+.hero h1 {
+  color: #123b5b !important;
+  text-shadow: 0 0 10px rgba(255,255,255,.82), 0 0 22px rgba(255,255,255,.42) !important;
+  filter: none !important;
+}
+.hero p {
+  color: #183f5d !important;
+  text-shadow: 0 0 8px rgba(255,255,255,.82) !important;
+}
+/* El logo de la esquina funciona como acceso directo al inicio. */
+nav .logo {
+  cursor: pointer;
+  user-select: none;
+  transition: opacity .18s ease, transform .18s ease;
+}
+nav .logo:hover { opacity: .86; transform: translateY(-1px); }
+nav .logo:focus-visible {
+  outline: 2px solid rgba(56,189,248,.9);
+  outline-offset: 5px;
+  border-radius: 4px;
+}
+</style>
+<script id="nr-logo-home-shortcut">
+(() => {
+  const logo = document.querySelector('nav .logo');
+  if (!logo) return;
+  logo.setAttribute('role','link');
+  logo.setAttribute('tabindex','0');
+  logo.setAttribute('aria-label','Volver al inicio');
+  const home = () => {
+    if (typeof window.go === 'function') window.go('inicio');
+    else {
+      document.querySelectorAll('.tab').forEach(section => section.hidden = section.id !== 'inicio');
+      window.scrollTo({top:0,behavior:'smooth'});
+    }
+    window.scrollTo({top:0,behavior:'smooth'});
+  };
+  logo.addEventListener('click',home);
+  logo.addEventListener('keydown',event => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      home();
+    }
+  });
+})();
+</script>
+
+</body>
+</html>

@@ -82,7 +82,7 @@ footer{position:relative;z-index:2;text-align:center;padding:28px;color:var(--mu
 <body>
 <canvas id="nv"></canvas>
 <nav>
-  <div class="logo"><span class="snowflake-mark" aria-hidden="true"></span><span>NieveRadar ES</span><span class="country-flag" role="img" aria-label="Bandera de España" title="España">🇪🇸</span></div>
+  <div class="logo"><span class="snowflake-mark" aria-hidden="true"></span><span>NieveRadar ES</span></div>
   <button data-t="inicio">Inicio</button><button data-t="estaciones">Estaciones de esquí</button><button data-t="ahora">Próximas horas</button><button data-t="avisos">Avisos</button><button data-t="mapa">Mapa</button><button data-t="lugar">Detalle</button>
 </nav>
 <main>
@@ -98,6 +98,35 @@ footer{position:relative;z-index:2;text-align:center;padding:28px;color:var(--mu
   <h2>Lo que destaca hoy</h2>
   <div class="g" id="dest"></div>
   <h2>Estaciones y puntos de montaña</h2>
+  <div class="nr-overview" aria-label="Resumen de nieve en directo">
+    <article class="nr-overview-card"><span>Puntos monitorizados</span><strong data-overview="stations">—</strong><small>estaciones de montaña</small></article>
+    <article class="nr-overview-card"><span>Nevando ahora</span><strong data-overview="snowing">—</strong><small>con nieve prevista en esta hora</small></article>
+    <article class="nr-overview-card"><span>Con aviso estimado</span><strong data-overview="alerts">—</strong><small>según nieve y rachas de viento</small></article>
+    <article class="nr-overview-card"><span>Mayor previsión · 24 h</span><strong data-overview="max-snow">—</strong><small data-overview="max-snow-place">calculando estaciones</small></article>
+  </div>
+  <div class="nr-station-tools" aria-label="Buscar y ordenar estaciones">
+    <label class="nr-search-label" for="nr-station-search">Buscar estación o zona
+      <input id="nr-station-search" type="search" placeholder="Ej.: Baqueira, Huesca…" autocomplete="off">
+    </label>
+    <label for="nr-station-filter">Mostrar
+      <select id="nr-station-filter">
+        <option value="all">Todas las estaciones</option>
+        <option value="snow">Con nieve prevista</option>
+        <option value="snowing">Nevando ahora</option>
+        <option value="alert">Con aviso estimado</option>
+      </select>
+    </label>
+    <label for="nr-station-sort">Ordenar por
+      <select id="nr-station-sort">
+        <option value="forecast">Mayor nevada prevista</option>
+        <option value="depth">Mayor espesor de nieve</option>
+        <option value="probability">Mayor probabilidad</option>
+        <option value="temperature">Temperatura más baja</option>
+      </select>
+    </label>
+    <button class="bt nr-refresh" id="nr-refresh" type="button">Actualizar datos</button>
+  </div>
+  <p class="nr-results" id="nr-station-results" aria-live="polite">Cargando condiciones de montaña…</p>
   <div class="g" id="gi"><p class="mu">Cargando datos en tiempo real...</p></div>
 </section>
 
@@ -121,8 +150,9 @@ footer{position:relative;z-index:2;text-align:center;padding:28px;color:var(--mu
   </div>
 
   <p class="mu ski-note">
-    Los datos meteorológicos proceden de Open-Meteo. El estado de apertura de las pistas
-    necesita una fuente específica de información de cada estación.
+    La previsión meteorológica procede de Open-Meteo. Los partes oficiales no ofrecen una
+    API común: cada ficha enlaza la web de la estación para consultar allí el estado de
+    pistas y los espesores publicados por el propio centro.
   </p>
 </section>
 
@@ -162,6 +192,20 @@ const CARTO_KEY = "cb1_5q5b_1_4f6b12aee29d52005c6f4e09";   // clave gratuita de 
 const HERO_IMG  = "https://images.unsplash.com/photo-1706480883949-797b813aab17?fm=jpg&q=60&w=3000&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D";   // opcional: URL de una foto para el fondo de la portada
 
 const E=[["Sierra Nevada","Granada",37.09,-3.39],["Baqueira Beret","Lleida",42.70,0.93],["Formigal","Huesca",42.77,-0.36],["Candanchú","Huesca",42.79,-0.53],["Astún","Huesca",42.79,-0.52],["Cerler","Huesca",42.58,0.54],["La Molina","Girona",42.34,1.94],["Navacerrada","Madrid",40.78,-4.01],["Javalambre","Teruel",40.04,-1.01],["Valdezcaray","La Rioja",42.25,-2.97],["San Isidro","León",43.05,-5.38],["Alto Campoo","Cantabria",43.00,-4.38]];
+const SKI_OFFICIAL_SOURCES={
+  "Sierra Nevada":"https://sierranevada.es/",
+  "Baqueira Beret":"https://www.baqueira.es/",
+  "Formigal":"https://www.formigal-panticosa.com/",
+  "Candanchú":"https://www.candanchu.com/",
+  "Astún":"https://astun.com/",
+  "Cerler":"https://www.cerler.com/",
+  "La Molina":"https://www.lamolina.cat/",
+  "Navacerrada":"https://www.puertonavacerrada.com/",
+  "Javalambre":"https://www.javalambre-valdelinares.com/",
+  "Valdezcaray":"https://www.valdezcaray.es/",
+  "San Isidro":"https://www.nieveleon.com/",
+  "Alto Campoo":"https://www.altocampoo.com/"
+};
 const NV=["Sin aviso","Nivel amarillo","Nivel naranja","Nivel rojo"],NM=["Tranquilo","Precaución","Importante","Extremo"],CL=["#22c55e","#eab308","#f97316","#ef4444"];
 const OM="https://api.open-meteo.com/v1/forecast?";
 const $=s=>document.querySelector(s),J=u=>fetch(u).then(r=>{if(!r.ok)throw Error(r.status);return r.json()}),h0=()=>new Date().getHours();
@@ -844,6 +888,36 @@ input, textarea {
     grid-template-columns: 1fr 1fr;
   }
 }
+.ski-official-link{display:block;color:#b9e8ff;font-size:13px;font-weight:750;text-align:center;text-decoration:none}
+.ski-official-link:hover{text-decoration:underline}
+.ski-credit{display:block;color:var(--mu);font-size:11px;line-height:1.5}
+.nr-official-report{margin:18px 0}
+.nr-official-button{display:inline-block;margin:8px 0 10px;text-decoration:none}
+.nr-week-chart-card{margin-bottom:20px}
+.nr-week-chart-card canvas{display:block;width:100%;max-width:100%;touch-action:pan-y}
+.nr-week-legend{display:flex;gap:15px;flex-wrap:wrap;margin:0 0 5px;color:var(--mu);font-size:12px}
+.nr-week-legend span{display:inline-flex;align-items:center;gap:6px}
+.nr-week-legend i{display:inline-block;width:10px;height:10px;border-radius:50%}
+.nr-legend-max{background:#fbbf24}
+.nr-legend-min{background:#7dd3fc}
+.nr-legend-snow{background:rgba(125,211,252,.65);border-radius:3px!important}
+.nr-week-detail{margin:0 0 18px}
+.nr-day-highlights{display:flex;gap:9px;flex-wrap:wrap;margin:12px 0}
+.nr-day-highlights>span{display:flex;align-items:center;gap:5px;padding:8px 11px;border:1px solid rgba(255,255,255,.12);border-radius:11px;background:rgba(255,255,255,.05);color:var(--mu);font-size:12px}
+.nr-day-highlights strong{color:#fff}
+.nr-weekly-hours{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px}
+.nr-weekly-hour{display:grid;gap:7px;padding:10px;border:1px solid rgba(255,255,255,.1);border-radius:12px;background:rgba(255,255,255,.045)}
+.nr-weekly-hour>span{color:var(--mu);font-size:11px}
+.nr-hour-weather{display:flex;align-items:center;gap:7px}
+.nr-hour-weather strong{color:#fff;font-size:16px}
+.nr-hour-condition-icon{width:24px;height:24px;flex:0 0 24px;color:#b9e8ff}
+.nr-precip-icon{display:inline-block;width:13px;height:13px;vertical-align:-2px;color:#b9e8ff}
+.nr-weekly-hour>small{color:var(--mu);font-size:11px;white-space:nowrap}
+.forecast-day{appearance:none;-webkit-appearance:none;color:inherit;font:inherit;text-align:left;cursor:pointer;transition:border-color .18s,background .18s,transform .18s}
+.forecast-day:hover{transform:translateY(-2px);border-color:rgba(125,211,252,.55);background:rgba(255,255,255,.1)}
+.forecast-day[aria-pressed="true"]{border-color:#7dd3fc;background:rgba(56,189,248,.12);box-shadow:0 0 0 2px rgba(56,189,248,.12)}
+.forecast-day:focus-visible{outline:2px solid #bae6fd;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){.forecast-day{transition:none}}
 
 @media(prefers-reduced-motion:reduce) {
   .snow-particle {
@@ -1132,7 +1206,8 @@ if (listaSkiNR) {
         estacion.e[2],
         estacion.e[3],
         estacion.e[0],
-        estacion.e[1]
+        estacion.e[1],
+        SKI_OFFICIAL_SOURCES[estacion.e[0]]
       );
     }
   }, true);
@@ -2394,14 +2469,16 @@ nav button:focus-visible,
           <div><span class="mu">${window.nrSvg("snow","ski-weather-icon")} Nieve acumulada</span><strong data-unit-type="snow" data-raw="${d.cm}">${window.nrPreferences?.formatSnow(d.cm)||d.cm+" cm"}</strong></div>
           <div><span class="mu">${window.nrSvg("snow","ski-weather-icon")} Nieve prevista 24 h</span><strong>+<span data-unit-type="snow" data-raw="${d.s}">${window.nrPreferences?.formatSnow(d.s)||d.s+" cm"}</span></strong></div>
         </div>
-        <div class="ski-status"><span class="ski-dot"></span>Estado de pistas: pendiente de consultar</div>
-        <button class="bt" type="button" data-ski="${d.e[0]}">Consultar previsión meteorológica</button>
+        <div class="ski-status"><span class="ski-dot"></span>Previsión meteorológica; consulta el estado de pistas en la fuente oficial.</div>
+        <button class="bt" type="button" data-ski="${d.e[0]}">Ver parte completo</button>
+        <a class="ski-official-link" href="${SKI_OFFICIAL_SOURCES[d.e[0]]}" target="_blank" rel="noopener noreferrer">Web oficial · parte de nieve ↗</a>
+        <small class="ski-credit">Fuente del parte de nieve y pistas: ${d.e[0]}.</small>
       </article>`).join("");
     if(window.nrPreferences)window.nrPreferences.applyDisplayedUnits(box);
     box.querySelectorAll("[data-ski]").forEach(button=>{
       button.addEventListener("click",()=>{
         const station=D.find(item=>item.e[0]===button.dataset.ski);
-        if(station)ver(station.e[2],station.e[3],station.e[0],station.e[1]);
+        if(station)ver(station.e[2],station.e[3],station.e[0],station.e[1],SKI_OFFICIAL_SOURCES[station.e[0]]);
       });
     });
   };
@@ -2533,8 +2610,6 @@ nav .logo:focus-visible {
 .nr-cursor-flake.hovering{filter:brightness(0) saturate(100%) invert(65%) sepia(68%) saturate(1158%) hue-rotate(164deg) brightness(101%) contrast(101%);transform:translate(-50%,-50%) rotate(45deg) scale(1.08)}
 .nr-cursor-flake.pressed{transform:translate(-50%,-50%) scale(.88)}
 .logo{display:flex;align-items:center;gap:8px}
-.country-flag{display:inline-grid;place-items:center;width:25px;height:19px;overflow:hidden;border:1px solid rgba(255,255,255,.35);border-radius:4px;background:linear-gradient(to bottom,#aa151b 0 25%,#f1bf00 25% 75%,#aa151b 75%);font-size:0;box-shadow:0 2px 8px rgba(0,0,0,.2)}
-.country-flag::after{content:"";width:3px;height:7px;margin-right:8px;border-radius:1px;background:linear-gradient(to bottom,#aa151b 0 30%,#f1bf00 30% 70%,#aa151b 70%);box-shadow:2px 0 0 rgba(255,255,255,.65)}
 .snowflake-mark{width:26px;height:26px;flex:0 0 26px;background:var(--nr-snowflake-icon) center/contain no-repeat;filter:brightness(0) invert(1);transition:transform .45s ease,filter .2s}
 .logo:hover .snowflake-mark{transform:rotate(45deg);filter:brightness(0) saturate(100%) invert(65%) sepia(68%) saturate(1158%) hue-rotate(164deg) brightness(101%) contrast(101%)}
 .weather-svg.flaticon-snow{width:21px;height:21px;object-fit:contain;filter:brightness(0) invert(1)}
@@ -2562,6 +2637,142 @@ nav .logo:focus-visible {
 .place-altitude svg{width:15px;height:15px;color:#7dd3fc}
 @media(prefers-reduced-motion:reduce){nav button[data-t]::after,.snowflake-mark,.settings-trigger,.nr-cursor-flake{transition:none}.settings-panel{animation:none}}
 </style>
+<style id="nr-station-dashboard">
+.nr-overview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 16px}
+.nr-overview-card{display:grid;gap:5px;min-width:0;padding:16px;border:1px solid rgba(255,255,255,.13);border-radius:17px;background:linear-gradient(145deg,rgba(255,255,255,.095),rgba(255,255,255,.035));backdrop-filter:blur(8px)}
+.nr-overview-card span{color:var(--mu);font-size:12px;font-weight:700}
+.nr-overview-card strong{overflow:hidden;color:#fff;font-size:clamp(20px,3vw,27px);line-height:1.15;text-overflow:ellipsis;white-space:nowrap}
+.nr-overview-card small{color:var(--mu);font-size:11px;line-height:1.4}
+.nr-station-tools{display:flex;align-items:end;gap:10px;flex-wrap:wrap;margin:0 0 9px;padding:13px;border:1px solid rgba(255,255,255,.12);border-radius:17px;background:rgba(255,255,255,.045)}
+.nr-station-tools label{display:grid;flex:1 1 170px;gap:6px;color:var(--mu);font-size:11px;font-weight:700}
+.nr-station-tools input,.nr-station-tools select{width:100%;min-height:42px;padding:9px 11px;border:1px solid rgba(255,255,255,.17);border-radius:11px;background:rgba(7,24,46,.78);color:#fff;font:inherit;font-size:13px;outline:none}
+.nr-station-tools input::placeholder{color:#9bb2c8}
+.nr-station-tools input:focus,.nr-station-tools select:focus{border-color:#7dd3fc;box-shadow:0 0 0 3px rgba(56,189,248,.15)}
+.nr-refresh{min-height:42px;white-space:nowrap}
+.nr-refresh:disabled{opacity:.68;cursor:wait}
+.nr-results{min-height:20px;margin:0 2px 10px;color:var(--mu);font-size:12px}
+.nr-empty{grid-column:1/-1;padding:20px;text-align:center}
+#gi>.cd[hidden]{display:none}
+#gi>.cd:focus-visible{outline:2px solid #7dd3fc;outline-offset:3px}
+@media(max-width:760px){.nr-overview{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.nr-overview{gap:8px}.nr-overview-card{padding:12px}.nr-station-tools{padding:10px}.nr-station-tools label{flex-basis:100%}.nr-refresh{width:100%}}
+@media(prefers-reduced-motion:reduce){.nr-overview-card{scroll-behavior:auto}}
+</style>
+<script id="nr-station-dashboard-interactions">
+(() => {
+  const grid = document.getElementById("gi");
+  const search = document.getElementById("nr-station-search");
+  const filter = document.getElementById("nr-station-filter");
+  const sort = document.getElementById("nr-station-sort");
+  const refresh = document.getElementById("nr-refresh");
+  const results = document.getElementById("nr-station-results");
+  if (!grid || !search || !filter || !sort || !refresh || !results) return;
+
+  let updatedAt = null;
+  let renderVersion = 0;
+  const clean = value => value.toLocaleLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const cardsByName = () => new Map(
+    [...grid.querySelectorAll(":scope > .cd")].map(card => [card.querySelector("h3")?.textContent.trim(), card])
+  );
+
+  function applyFilters() {
+    if (typeof D === "undefined" || !D.length) return;
+    const cards = cardsByName();
+    const query = clean(search.value.trim());
+    const sorters = {
+      forecast: (a, b) => b.s - a.s || b.cm - a.cm,
+      depth: (a, b) => b.cm - a.cm || b.s - a.s,
+      probability: (a, b) => b.p - a.p || b.s - a.s,
+      temperature: (a, b) => a.t - b.t
+    };
+    const ordered = [...D].sort(sorters[sort.value] || sorters.forecast);
+    ordered.forEach(item => {
+      const card = cards.get(item.e[0]);
+      if (!card) return;
+      const matchesQuery = !query || clean(item.e[0] + " " + item.e[1]).includes(query);
+      const matchesFilter = filter.value === "all" ||
+        (filter.value === "snow" && item.s > 0) ||
+        (filter.value === "snowing" && item.h?.[0] > 0) ||
+        (filter.value === "alert" && item.n > 0);
+      card.hidden = !(matchesQuery && matchesFilter);
+      card.tabIndex = 0;
+      card.setAttribute("role", "button");
+      card.setAttribute("aria-label", `Ver previsión de ${item.e[0]}, ${item.s} centímetros previstos en 24 horas`);
+      if (!card.dataset.keyboardReady) {
+        card.dataset.keyboardReady = "true";
+        card.addEventListener("keydown", event => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            card.click();
+          }
+        });
+      }
+    });
+
+    const visible = ordered.filter(item => {
+      const card = cards.get(item.e[0]);
+      return card && !card.hidden;
+    });
+    const empty = grid.querySelector(".nr-empty");
+    if (empty) empty.remove();
+    grid.replaceChildren(...ordered.map(item => cards.get(item.e[0])).filter(Boolean));
+    if (!visible.length) {
+      const message = document.createElement("p");
+      message.className = "mu nr-empty";
+      message.textContent = "No hay estaciones que coincidan. Prueba otro filtro o búsqueda.";
+      grid.append(message);
+    }
+
+    results.textContent = `${visible.length} de ${D.length} estaciones` +
+      (updatedAt ? ` · Datos actualizados a las ${updatedAt}` : "");
+  }
+
+  function updateSummary() {
+    if (typeof D === "undefined" || !D.length) return;
+    const snowing = D.filter(item => item.h?.[0] > 0).length;
+    const alerts = D.filter(item => item.n > 0).length;
+    const maximum = D.reduce((best, item) => item.s > best.s ? item : best, D[0]);
+    document.querySelector('[data-overview="stations"]').textContent = D.length;
+    document.querySelector('[data-overview="snowing"]').textContent = snowing;
+    document.querySelector('[data-overview="alerts"]').textContent = alerts;
+    document.querySelector('[data-overview="max-snow"]').textContent = `${Number(maximum.s).toFixed(1)} cm`;
+    document.querySelector('[data-overview="max-snow-place"]').textContent = maximum.e[0];
+    updatedAt = new Intl.DateTimeFormat("es-ES", {hour:"2-digit", minute:"2-digit"}).format(new Date());
+    renderVersion++;
+    applyFilters();
+  }
+
+  search.addEventListener("input", applyFilters);
+  filter.addEventListener("change", applyFilters);
+  sort.addEventListener("change", applyFilters);
+  refresh.addEventListener("click", async () => {
+    if (typeof cargar !== "function") return;
+    refresh.disabled = true;
+    refresh.textContent = "Actualizando…";
+    results.textContent = "Consultando las últimas condiciones meteorológicas…";
+    const previousRender = renderVersion;
+    try {
+      await cargar();
+      if (renderVersion === previousRender) {
+        results.textContent = D.length
+          ? "No se pudo actualizar; se mantienen los últimos datos disponibles."
+          : "No se han podido cargar los datos. Comprueba la conexión e inténtalo de nuevo.";
+      }
+    } finally {
+      refresh.disabled = false;
+      refresh.textContent = "Actualizar datos";
+    }
+  });
+
+  if (typeof pintar === "function") {
+    const paint = pintar;
+    pintar = function(...args) {
+      paint.apply(this, args);
+      updateSummary();
+    };
+  }
+})();
+</script>
 <script id="nr-weather-summary-five-cards">
 (() => {
   /* Iconos locales: este bloque es independiente del resto del JavaScript de la web. */
@@ -2579,7 +2790,7 @@ nav .logo:focus-visible {
     name==="snow"
       ? `<img class="flaticon-snow ${cls}" src="${window.NR_SNOWFLAKE_ICON}" alt="" aria-hidden="true">`
       : `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${nrIconPaths[name] || nrIconPaths.cloud}</svg>`;
-  const defaultPreferences={temperature:"C",wind:"kmh",clock:"24",precipitation:"mm",snow:"cm",altitude:"m",language:"es"};
+  const defaultPreferences={temperature:"C",wind:"kmh",clock:"24",precipitation:"mm",snow:"cm",altitude:"m"};
   let preferences={...defaultPreferences};
   try {
     const stored=JSON.parse(localStorage.getItem("nieveradar-preferences")||"{}");
@@ -2587,138 +2798,13 @@ nav .logo:focus-visible {
       if(stored[key]===undefined)continue;
       const allowed={
         temperature:["C","F"],wind:["kmh","mph"],clock:["24","12"],
-        precipitation:["mm","in"],snow:["cm","in"],altitude:["m","ft"],language:["es","en","fr"]
+        precipitation:["mm","in"],snow:["cm","in"],altitude:["m","ft"]
       }[key];
       if(allowed.includes(stored[key]))preferences[key]=stored[key];
     }
   } catch(error) {
     console.warn("No se pudieron leer las preferencias guardadas.",error);
   }
-  const translations={
-    en:{
-      "NieveRadar ES | Nieve en España":"NieveRadar ES | Snow in Spain",
-      "Bandera de España":"Flag of Spain","España":"Spain",
-      "Inicio":"Home","Estaciones de esquí":"Ski resorts","Próximas horas":"Next hours","Avisos":"Alerts","Mapa":"Map","Detalle":"Location",
-      "Qué nieva hoy en España: busca cualquier pueblo y mira cuánta nieve hay, cuánta va a caer y a qué hora.":"Today's snow in Spain: search for any town and see how much snow there is, how much is expected, and when.",
-      "Prueba con Vielha, Jaca o Granada":"Try Vielha, Jaca or Granada","Mi ubicación":"My location","Buscar":"Search",
-      "Dónde hay más nieve acumulada ahora mismo":"Where the most snow is accumulated right now","Lo que destaca hoy":"Today's highlights","Estaciones y puntos de montaña":"Ski resorts and mountain locations",
-      "Cargando datos en tiempo real...":"Loading real-time data...","Ahora mismo no hay datos de nieve acumulada en ninguna estación.":"There is currently no snow accumulation data for any resort.",
-      "de nieve acumulada":"of accumulated snow","Espesor acumulado":"Accumulated snow depth","Nieve 24 h":"Snow, 24 h","Probabilidad":"Probability","Rachas":"Gusts",
-      "Dónde más nieva en las próximas 24 horas":"Where it will snow the most in the next 24 hours","Hora a hora: las próximas 12 horas":"Hour by hour: next 12 hours",
-      "Cuanto más claro, más nieve cae esa hora. Pasa el ratón por una casilla para ver los centímetros.":"The lighter the color, the more snow falls that hour. Hover over a cell to see the amount.",
-      "Consulta las condiciones meteorológicas de las principales estaciones de España.":"Check the weather conditions at Spain's main ski resorts.",
-      "Cargando estaciones...":"Loading ski resorts...","Los datos meteorológicos proceden de Open-Meteo. El estado de apertura de las pistas necesita una fuente específica de información de cada estación.":"Weather data is provided by Open-Meteo. Slope opening status requires a dedicated data source for each resort.",
-      "Avisos por nevada":"Snow alerts","Mapa por provincias":"Map by province","Aviso por estación":"Alert by resort",
-      "Son avisos estimados por NieveRadar con la previsión de nieve en 24 horas y las rachas de viento (amarillo desde 5 cm, naranja desde 15 cm, rojo desde 30 cm; el viento fuerte sube un nivel). No son los avisos oficiales:":"These alerts are estimated by NieveRadar using the 24-hour snow forecast and wind gusts (yellow from 5 cm, orange from 15 cm, red from 30 cm; strong winds raise the level by one). These are not official alerts:",
-      "consúltalos en AEMET":"check AEMET","Mapa de nevadas":"Snow map","El color indica el nivel de aviso y el tamaño, la nieve prevista. Toca cualquier punto del mapa para ver su previsión.":"Color indicates the alert level and size indicates expected snowfall. Select any point on the map to see its forecast.",
-      "Busca un lugar en Inicio o toca un punto del mapa para ver aquí su previsión completa.":"Search for a place on Home or select a point on the map to see its full forecast here.",
-      "Ajustes":"Settings","Cerrar ajustes":"Close settings","Abrir ajustes":"Open settings","Ajustes de unidades":"Display settings","Idioma":"Language",
-      "Español":"Español","Inglés":"English","Francés":"Français","Temperatura":"Temperature","Velocidad del viento":"Wind speed","Formato horario":"Time format","Lluvia":"Rain","Nieve":"Snow","Altitud":"Altitude",
-      "Kilómetros por hora":"Kilometers per hour","Millas por hora":"Miles per hour","Milímetros":"Millimeters","Pulgadas":"Inches","Centímetros":"Centimeters","Metros":"Meters","Pies":"Feet",
-      "Celsius":"Celsius","Fahrenheit":"Fahrenheit","24 horas":"24-hour","12 horas":"12-hour",
-      "Previsión hora a hora":"Hourly forecast","Previsión para los próximos 7 días":"7-day forecast","Estación oficial de AEMET más cercana":"Nearest official AEMET station",
-      "Consultando...":"Loading...","Consultando la previsión meteorológica...":"Loading weather forecast...","No se ha podido cargar la previsión":"Could not load forecast","Comprueba la conexión e inténtalo de nuevo.":"Check your connection and try again.",
-      "Máx.":"Max","Mín.":"Min","Precipitación":"Precipitation","Nieve prevista 24 h":"Snow forecast, 24 h","Probabilidad de precipitación":"Precipitation probability","Probabilidad de lluvia":"Rain probability",
-      "Condiciones actuales":"Current conditions","Despejado":"Clear","Mayormente despejado":"Mostly clear","Parcialmente nuboso":"Partly cloudy","Cubierto":"Overcast","Niebla":"Fog","Llovizna":"Drizzle","Lluvia intensa":"Heavy rain","Nevada":"Snowfall","Nevada intensa":"Heavy snowfall","Chubascos":"Showers","Chubascos intensos":"Heavy showers","Chubascos de nieve":"Snow showers","Tormenta":"Thunderstorm",
-      "Nieve:":"Snow:","Precipitación:":"Precipitation:","Viento:":"Wind:","Sensación térmica":"Feels like","Humedad":"Humidity","Nubosidad":"Cloud cover","Cota de nieve":"Snow level","Altitud:":"Elevation:",
-      "Nieve acumulada en estaciones":"Snow accumulated at resorts","Lo más destacado de hoy":"Today's highlights","Previsión de nevadas para las próximas 24 horas":"Snow forecast for the next 24 hours",
-      "Hoy":"Today","Mañana":"Tomorrow","(ya ha pasado)":"(has passed)","(ahora)":"(now)","Quedan ":"Remaining "," h de hoy":" h today",
-      "Sin aviso":"No alert","Nivel amarillo":"Yellow alert","Nivel naranja":"Orange alert","Nivel rojo":"Red alert","Tranquilo":"Low","Precaución":"Caution","Importante":"Significant","Extremo":"Extreme",
-      "Nieve prevista en 24 h":"Snow forecast in 24 h","Nevada prevista en 24 h:":"Expected snowfall in 24 h:","Rachas de hasta ":"Gusts up to ","Probabilidad de precipitación:":"Precipitation probability:","Cota de nieve:":"Snow level:",
-      "Consultar previsión meteorológica":"Check weather forecast","Estado de pistas: pendiente de consultar":"Slope status: awaiting information","Todavía no hay datos disponibles.":"No data is available yet.",
-      "No se pudieron cargar las estaciones.":"Could not load ski resorts.","No se pudieron cargar los datos (":"Could not load data (","Recarga la página.":"Reload the page.",
-      "No se pudo cargar el mapa. El resto de la web funciona.":"The map could not be loaded. The rest of the site is working.","No se encontró ese lugar":"Place not found",
-      "Cargando previsión...":"Loading forecast...","No se pudo cargar este lugar (":"Could not load this location (","Buscando ":"Searching for ","...":"...",
-      "No hemos encontrado ese lugar en España.":"We couldn't find that place in Spain.","Buscando ubicación...":"Searching for location...","No se ha encontrado esa ubicación.":"Location not found.","No se ha podido buscar esa ubicación.":"Could not search for that location.",
-      "Calculando los avisos de cada provincia...":"Calculating alerts for each province...","Cada provincia toma el nivel más alto entre su capital y sus estaciones de montaña. Pasa el ratón o toca una provincia para ver el detalle.":"Each province shows the highest alert level among its capital and mountain resorts. Hover over or select a province for details.",
-      "No se pudieron cargar los límites de las provincias, así que se muestra un punto por provincia.":"Could not load province boundaries, so one marker is shown per province.","No se pudieron calcular los avisos (":"Could not calculate alerts (",
-      "🌧️ Activar radar":"🌧️ Enable radar","Cargando radar...":"Loading radar...","✕ Ocultar radar":"✕ Hide radar",
-      "Pega tu clave en AEMET_KEY, al principio del código, para ver aquí los datos oficiales.":"Add your key to AEMET_KEY at the top of the code to see official data here.",
-      "AEMET no ha respondido (":"AEMET did not respond (","Puede ser un límite de peticiones; prueba en un minuto.":"This may be a request limit; try again in a minute."
-    },
-    fr:{
-      "NieveRadar ES | Nieve en España":"NieveRadar ES | Neige en Espagne",
-      "Bandera de España":"Drapeau de l'Espagne","España":"Espagne",
-      "Inicio":"Accueil","Estaciones de esquí":"Stations de ski","Próximas horas":"Prochaines heures","Avisos":"Alertes","Mapa":"Carte","Detalle":"Lieu",
-      "Qué nieva hoy en España: busca cualquier pueblo y mira cuánta nieve hay, cuánta va a caer y a qué hora.":"Neige du jour en Espagne : recherchez une ville pour connaître la neige présente, prévue et les horaires.",
-      "Prueba con Vielha, Jaca o Granada":"Essayez Vielha, Jaca ou Granada","Mi ubicación":"Ma position","Buscar":"Rechercher",
-      "Dónde hay más nieve acumulada ahora mismo":"Où la neige est la plus abondante actuellement","Lo que destaca hoy":"À retenir aujourd'hui","Estaciones y puntos de montaña":"Stations de ski et sites de montagne",
-      "Cargando datos en tiempo real...":"Chargement des données en temps réel...","Ahora mismo no hay datos de nieve acumulada en ninguna estación.":"Aucune donnée d'enneigement n'est actuellement disponible pour les stations.",
-      "de nieve acumulada":"de neige cumulée","Espesor acumulado":"Épaisseur cumulée","Nieve 24 h":"Neige, 24 h","Probabilidad":"Probabilité","Rachas":"Rafales",
-      "Dónde más nieva en las próximas 24 horas":"Où neigera-t-il le plus dans les prochaines 24 heures","Hora a hora: las próximas 12 horas":"Heure par heure : les 12 prochaines heures",
-      "Cuanto más claro, más nieve cae esa hora. Pasa el ratón por una casilla para ver los centímetros.":"Plus la couleur est claire, plus il neige. Survolez une case pour voir la quantité.",
-      "Consulta las condiciones meteorológicas de las principales estaciones de España.":"Consultez la météo des principales stations de ski d'Espagne.",
-      "Cargando estaciones...":"Chargement des stations...","Los datos meteorológicos proceden de Open-Meteo. El estado de apertura de las pistas necesita una fuente específica de información de cada estación.":"Les données météo proviennent d'Open-Meteo. L'ouverture des pistes nécessite une source dédiée à chaque station.",
-      "Avisos por nevada":"Alertes neige","Mapa por provincias":"Carte par province","Aviso por estación":"Alerte par station",
-      "Son avisos estimados por NieveRadar con la previsión de nieve en 24 horas y las rachas de viento (amarillo desde 5 cm, naranja desde 15 cm, rojo desde 30 cm; el viento fuerte sube un nivel). No son los avisos oficiales:":"Ces alertes sont estimées par NieveRadar à partir des prévisions de neige sur 24 h et des rafales (jaune dès 5 cm, orange dès 15 cm, rouge dès 30 cm ; le vent fort augmente le niveau). Elles ne sont pas officielles :",
-      "consúltalos en AEMET":"consultez AEMET","Mapa de nevadas":"Carte des chutes de neige","El color indica el nivel de aviso y el tamaño, la nieve prevista. Toca cualquier punto del mapa para ver su previsión.":"La couleur indique le niveau d'alerte et la taille, la neige prévue. Touchez un point pour consulter les prévisions.",
-      "Busca un lugar en Inicio o toca un punto del mapa para ver aquí su previsión completa.":"Recherchez un lieu dans Accueil ou touchez un point sur la carte pour afficher ses prévisions complètes.",
-      "Ajustes":"Paramètres","Cerrar ajustes":"Fermer les paramètres","Abrir ajustes":"Ouvrir les paramètres","Ajustes de unidades":"Paramètres d'affichage","Idioma":"Langue",
-      "Español":"Español","Inglés":"English","Francés":"Français","Temperatura":"Température","Velocidad del viento":"Vitesse du vent","Formato horario":"Format horaire","Lluvia":"Pluie","Nieve":"Neige","Altitud":"Altitude",
-      "Kilómetros por hora":"Kilomètres par heure","Millas por hora":"Miles par heure","Milímetros":"Millimètres","Pulgadas":"Pouces","Centímetros":"Centimètres","Metros":"Mètres","Pies":"Pieds",
-      "Celsius":"Celsius","Fahrenheit":"Fahrenheit","24 horas":"24 heures","12 horas":"12 heures",
-      "Previsión hora a hora":"Prévisions heure par heure","Previsión para los próximos 7 días":"Prévisions pour les 7 prochains jours","Estación oficial de AEMET más cercana":"Station officielle AEMET la plus proche",
-      "Consultando...":"Chargement...","Consultando la previsión meteorológica...":"Chargement des prévisions météo...","No se ha podido cargar la previsión":"Impossible de charger les prévisions","Comprueba la conexión e inténtalo de nuevo.":"Vérifiez votre connexion et réessayez.",
-      "Máx.":"Max","Mín.":"Min","Precipitación":"Précipitations","Nieve prevista 24 h":"Neige prévue, 24 h","Probabilidad de precipitación":"Probabilité de précipitations","Probabilidad de lluvia":"Probabilité de pluie",
-      "Condiciones actuales":"Conditions actuelles","Despejado":"Dégagé","Mayormente despejado":"Plutôt dégagé","Parcialmente nuboso":"Partiellement nuageux","Cubierto":"Couvert","Niebla":"Brouillard","Llovizna":"Bruine","Lluvia intensa":"Forte pluie","Nevada":"Chute de neige","Nevada intensa":"Forte chute de neige","Chubascos":"Averses","Chubascos intensos":"Fortes averses","Chubascos de nieve":"Averses de neige","Tormenta":"Orage",
-      "Nieve:":"Neige :","Precipitación:":"Précipitations :","Viento:":"Vent :","Sensación térmica":"Température ressentie","Humedad":"Humidité","Nubosidad":"Nébulosité","Cota de nieve":"Limite pluie-neige","Altitud:":"Altitude :",
-      "Nieve acumulada en estaciones":"Neige cumulée dans les stations","Lo más destacado de hoy":"À retenir aujourd'hui","Previsión de nevadas para las próximas 24 horas":"Prévisions de neige pour les prochaines 24 heures",
-      "Hoy":"Aujourd'hui","Mañana":"Demain","(ya ha pasado)":"(passée)","(ahora)":"(maintenant)","Quedan ":"Il reste "," h de hoy":" h aujourd'hui",
-      "Sin aviso":"Aucune alerte","Nivel amarillo":"Alerte jaune","Nivel naranja":"Alerte orange","Nivel rojo":"Alerte rouge","Tranquilo":"Faible","Precaución":"Prudence","Importante":"Important","Extremo":"Extrême",
-      "Nieve prevista en 24 h":"Neige prévue en 24 h","Nevada prevista en 24 h:":"Chutes de neige prévues en 24 h :","Rachas de hasta ":"Rafales jusqu'à ","Probabilidad de precipitación:":"Probabilité de précipitations :","Cota de nieve:":"Limite pluie-neige :",
-      "Consultar previsión meteorológica":"Consulter les prévisions météo","Estado de pistas: pendiente de consultar":"État des pistes : information en attente","Todavía no hay datos disponibles.":"Aucune donnée disponible pour le moment.",
-      "No se pudieron cargar las estaciones.":"Impossible de charger les stations.","No se pudieron cargar los datos (":"Impossible de charger les données (","Recarga la página.":"Rechargez la page.",
-      "No se pudo cargar el mapa. El resto de la web funciona.":"Impossible de charger la carte. Le reste du site fonctionne.","No se encontró ese lugar":"Lieu introuvable",
-      "Cargando previsión...":"Chargement des prévisions...","No se pudo cargar este lugar (":"Impossible de charger ce lieu (","Buscando ":"Recherche de ","...":"...",
-      "No hemos encontrado ese lugar en España.":"Nous n'avons pas trouvé ce lieu en Espagne.","Buscando ubicación...":"Recherche de la position...","No se ha encontrado esa ubicación.":"Position introuvable.","No se ha podido buscar esa ubicación.":"Impossible de rechercher cette position.",
-      "Calculando los avisos de cada provincia...":"Calcul des alertes pour chaque province...","Cada provincia toma el nivel más alto entre su capital y sus estaciones de montaña. Pasa el ratón o toca una provincia para ver el detalle.":"Chaque province affiche le niveau d'alerte le plus élevé entre sa capitale et ses stations de montagne. Survolez ou touchez une province pour afficher les détails.",
-      "No se pudieron cargar los límites de las provincias, así que se muestra un punto por provincia.":"Impossible de charger les limites des provinces ; un repère est affiché par province.","No se pudieron calcular los avisos (":"Impossible de calculer les alertes (",
-      "🌧️ Activar radar":"🌧️ Activer le radar","Cargando radar...":"Chargement du radar...","✕ Ocultar radar":"✕ Masquer le radar",
-      "Pega tu clave en AEMET_KEY, al principio del código, para ver aquí los datos oficiales.":"Ajoutez votre clé dans AEMET_KEY au début du code pour consulter les données officielles.",
-      "AEMET no ha respondido (":"AEMET n'a pas répondu (","Puede ser un límite de peticiones; prueba en un minuto.":"Il peut s'agir d'une limite de requêtes ; réessayez dans une minute."
-    }
-  };
-  const sourceText=new WeakMap();
-  const translationEntries=Object.fromEntries(Object.entries(translations).map(([language,table])=>[
-    language,Object.entries(table).sort((a,b)=>b[0].length-a[0].length)
-  ]));
-  const translateText=(text,language)=>{
-    const entries=translationEntries[language];
-    if(!entries)return text;
-    let translated=text;
-    for(const [source,target] of entries) {
-      translated=translated.replaceAll(source,target);
-    }
-    return translated;
-  };
-  const translateDocument=()=>{
-    const language=preferences.language;
-    document.documentElement.lang=language;
-    document.title=translateText("NieveRadar ES | Nieve en España",language);
-    const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
-    let node;
-    while((node=walker.nextNode())) {
-      if(!node.parentElement||node.parentElement.closest("script,style"))continue;
-      if(!sourceText.has(node))sourceText.set(node,node.nodeValue);
-      const source=sourceText.get(node);
-      const translated=translateText(source,language);
-      if(node.nodeValue!==translated)node.nodeValue=translated;
-    }
-    const attributes=[["#q","placeholder","Prueba con Vielha, Jaca o Granada"],["#nr-settings-trigger","aria-label","Abrir ajustes"],["#nr-settings-panel","aria-label","Ajustes de unidades"],[".settings-close","aria-label","Cerrar ajustes"],[".country-flag","aria-label","Bandera de España"],[".country-flag","title","España"]];
-    for(const [selector,attribute,source] of attributes) {
-      const element=document.querySelector(selector);
-      if(element)element.setAttribute(attribute,translateText(source,language));
-    }
-    window.nrI18n={language,translate:source=>translateText(source,language)};
-  };
-  let translationQueued=false;
-  const translationObserver=new MutationObserver(()=>{
-    if(translationQueued)return;
-    translationQueued=true;
-    queueMicrotask(()=>{translationQueued=false;translateDocument();});
-  });
-  translationObserver.observe(document.body,{childList:true,subtree:true});
-  translateDocument();
   const toFahrenheit=value=>value*9/5+32;
   const toMph=value=>value/1.609344;
   const toInches=value=>value/25.4;
@@ -2805,7 +2891,6 @@ nav .logo:focus-visible {
     panel.hidden=true;
     panel.setAttribute("aria-label","Ajustes de unidades");
     const options=[
-      ["language","Idioma",[["es","Español"],["en","Inglés"],["fr","Francés"]]],
       ["temperature","Temperatura",[["C","Celsius (°C)"],["F","Fahrenheit (°F)"]]],
       ["wind","Velocidad del viento",[["kmh","Kilómetros por hora"],["mph","Millas por hora"]]],
       ["clock","Formato horario",[["24","24 horas (18:00)"],["12","12 horas (6:00 PM)"]]],
@@ -2830,9 +2915,9 @@ nav .logo:focus-visible {
         preferences[select.dataset.setting]=select.value;
         try { localStorage.setItem("nieveradar-preferences",JSON.stringify(preferences)); }
         catch(error) { console.warn("No se pudieron guardar las preferencias.",error); }
-        if(select.dataset.setting==="language")translateDocument();
         applyDisplayedUnits(document);
         if(window.redrawWeatherChart)window.redrawWeatherChart();
+        if(window.redrawWeeklyForecast)window.redrawWeeklyForecast();
       });
     });
     const close=()=>{panel.hidden=true;trigger.setAttribute("aria-expanded","false");};
@@ -2857,8 +2942,10 @@ nav .logo:focus-visible {
     if ([51,53,55,56,57,61,63,65,66,67,80,81,82].includes(code)) return "rain";
     return "cloud";
   };
+  let drawWeeklyForecast = () => {};
+  window.addEventListener("resize",()=>drawWeeklyForecast());
   /* Conserva los servicios, gráficos y previsiones existentes; solo cambia el resumen actual. */
-  window.ver = async function(lat,lon,nombre,region) {
+  window.ver = async function(lat,lon,nombre,region,sourceUrl) {
     if (typeof go === "function") go("lugar");
     const box=document.getElementById("lg2");
     if(!box)return;
@@ -2870,7 +2957,7 @@ nav .logo:focus-visible {
         "&current=temperature_2m,apparent_temperature,relative_humidity_2m,cloud_cover,wind_speed_10m,wind_gusts_10m,weather_code"+
         "&hourly=temperature_2m,apparent_temperature,snow_depth,snowfall,rain,precipitation,precipitation_probability,wind_speed_10m,wind_gusts_10m,cloud_cover,freezing_level_height,weather_code"+
         "&daily=temperature_2m_max,temperature_2m_min,snowfall_sum,precipitation_sum,precipitation_probability_max,weather_code"+
-        "&past_days=1&forecast_days=7&timezone=auto";
+        "&forecast_days=8&timezone=auto";
       const d=await J(url);
       const c=d.current,H=d.hourly;
       const elevation=d.elevation;
@@ -2881,6 +2968,11 @@ nav .logo:focus-visible {
       const snow24=(H.snowfall||[]).slice(start,start+24).reduce((a,v)=>a+(v||0),0);
       const probability=Math.max(0,...(H.precipitation_probability||[]).slice(start,start+24).filter(v=>v!=null));
       const freezing=H.freezing_level_height?.[start];
+      const localToday=c.time.slice(0,10);
+      const nextDays=(d.daily.time||[])
+        .map((date,index)=>({date,index}))
+        .filter(day=>day.date>localToday)
+        .slice(0,7);
       const conditionIcon=window.nrSvg(iconForCode(c.weather_code));
       const conditionText=({0:"Despejado",1:"Mayormente despejado",2:"Parcialmente nuboso",3:"Cubierto",45:"Niebla",48:"Niebla",51:"Llovizna",53:"Llovizna",55:"Llovizna",61:"Lluvia",63:"Lluvia",65:"Lluvia intensa",71:"Nevada",73:"Nevada",75:"Nevada intensa",80:"Chubascos",81:"Chubascos",82:"Chubascos intensos",85:"Chubascos de nieve",86:"Chubascos de nieve",95:"Tormenta",96:"Tormenta",99:"Tormenta"})[c.weather_code]||"Condiciones actuales";
       const icon=key=>window.nrSvg(key,"weather-svg");
@@ -2910,13 +3002,19 @@ nav .logo:focus-visible {
           <div class="mu" id="tt" style="min-height:54px;margin-top:8px"></div>
           <p class="mu" style="margin-top:8px">Hoy · horas locales del lugar seleccionado. La zona sombreada indica las horas que ya han pasado. Toca o desliza para consultar cada hora.</p>
         </div>
+        ${sourceUrl?`<section class="weather-panel nr-official-report"><div class="weather-panel-title">Web oficial de ${nombre} · parte de nieve</div><p class="mu">Consulta en la página oficial el parte de nieve, la apertura de pistas y las mediciones publicadas por la estación.</p><a class="bt nr-official-button" href="${sourceUrl}" target="_blank" rel="noopener noreferrer">Consultar parte oficial ↗</a><p class="ski-credit">Fuente y créditos: web oficial de ${nombre}. La previsión meteorológica mostrada aquí procede de Open-Meteo.</p></section>`:""}
+        <h2>Resumen gráfico: los próximos 7 días</h2>
+        <div class="cd nr-week-chart-card">
+          <div class="nr-week-legend"><span><i class="nr-legend-max"></i>Máxima</span><span><i class="nr-legend-min"></i>Mínima</span><span><i class="nr-legend-snow"></i>Nieve prevista</span></div>
+          <canvas id="nr-week-chart" aria-label="Gráfico de temperaturas máximas, mínimas y nieve prevista durante los próximos siete días" role="img"></canvas>
+        </div>
         <h2>Previsión para los próximos 7 días</h2>
         <div class="weekly-forecast">
-          ${d.daily.time.map((date,k)=>{
+          ${nextDays.map(({date,index:k},dayIndex)=>{
             const code=d.daily.weather_code?.[k];
             const dayDate=new Date(date+"T12:00:00");
             const dayName=new Intl.DateTimeFormat("es-ES",{weekday:"short",day:"numeric"}).format(dayDate);
-            return `<div class="forecast-day">
+            return `<button type="button" class="forecast-day" data-forecast-day="${dayIndex}" aria-pressed="${dayIndex===0}">
               <div class="forecast-date">${dayName}</div>
               <div class="forecast-weather-row">${window.nrSvg(iconForCode(code))}<div class="forecast-temp" style="margin:0"><span><span class="temp-label">Máx.</span><span data-unit-type="temperature" data-raw="${d.daily.temperature_2m_max[k]}">${round(preferences.temperature==="F"?toFahrenheit(d.daily.temperature_2m_max[k]):d.daily.temperature_2m_max[k])}°</span></span><span><span class="temp-label">Mín.</span><span data-unit-type="temperature" data-raw="${d.daily.temperature_2m_min[k]}">${round(preferences.temperature==="F"?toFahrenheit(d.daily.temperature_2m_min[k]):d.daily.temperature_2m_min[k])}°</span></span></div></div>
               <div class="forecast-line"></div>
@@ -2925,13 +3023,125 @@ nav .logo:focus-visible {
                 <span>${icon("rain")} Precipitación: <span data-unit-type="precipitation" data-raw="${Number(d.daily.precipitation_sum[k]||0)}">${formatPrecipitation(Number(d.daily.precipitation_sum[k]||0))}</span></span>
                 <span>${icon("cloud")} Probabilidad: ${d.daily.precipitation_probability_max[k]}%</span>
               </div>
-            </div>`;
+            </button>`;
           }).join("")}
         </div>
+        <h2 id="nr-selected-day-heading" aria-live="polite"></h2>
+        <div class="cd nr-week-detail" id="nr-week-detail" aria-live="polite"></div>
         <h2>Estación oficial de AEMET más cercana</h2>
         <div class="cd mu" id="ae">Consultando...</div>`;
       window.graf2(H,c.time);
       applyDisplayedUnits(box);
+      const weekButtons=[...box.querySelectorAll("[data-forecast-day]")];
+      const detail=box.querySelector("#nr-week-detail");
+      const selectedDayHeading=box.querySelector("#nr-selected-day-heading");
+      const weekCanvas=box.querySelector("#nr-week-chart");
+      let selectedDay=0;
+      const forecastRows=nextDays.map(({date,index})=>({
+        date,index,
+        max:d.daily.temperature_2m_max[index],
+        min:d.daily.temperature_2m_min[index],
+        snow:Number(d.daily.snowfall_sum[index]||0),
+        precipitation:Number(d.daily.precipitation_sum[index]||0),
+        probability:d.daily.precipitation_probability_max[index],
+        code:d.daily.weather_code?.[index]
+      }));
+      const snowCodes=new Set([71,73,75,77,85,86]);
+      const rainCodes=new Set([51,53,55,56,57,61,63,65,66,67,80,81,82]);
+      const precipitationIcon=(kind)=>{
+        if(kind==="snow")return window.nrSvg("snow","nr-precip-icon");
+        return '<svg class="nr-precip-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3s-6.5 7.1-6.5 11.5a6.5 6.5 0 0 0 13 0C18.5 10.1 12 3 12 3Z"/></svg>';
+      };
+      const drawWeekChart=()=>{
+        if(!weekCanvas||!forecastRows.length)return;
+        const width=Math.max(300,Math.floor(weekCanvas.parentElement.clientWidth-38));
+        const height=250,ratio=Math.min(window.devicePixelRatio||1,2);
+        weekCanvas.style.width=width+"px";
+        weekCanvas.style.height=height+"px";
+        weekCanvas.width=Math.floor(width*ratio);
+        weekCanvas.height=Math.floor(height*ratio);
+        const ctx=weekCanvas.getContext("2d");
+        ctx.setTransform(ratio,0,0,ratio,0,0);
+        const left=42,right=36,top=24,bottom=38,plotW=width-left-right,plotH=height-top-bottom;
+        const temperatures=forecastRows.flatMap(day=>[
+          preferences.temperature==="F"?toFahrenheit(day.max):day.max,
+          preferences.temperature==="F"?toFahrenheit(day.min):day.min
+        ]);
+        let minTemp=Math.floor(Math.min(...temperatures)-2),maxTemp=Math.ceil(Math.max(...temperatures)+2);
+        if(maxTemp-minTemp<5){minTemp-=2;maxTemp+=2}
+        const maxSnow=Math.max(1,...forecastRows.map(day=>preferences.snow==="in"?toSnowInches(day.snow):day.snow));
+        const slot=plotW/forecastRows.length;
+        const x=i=>left+slot*(i+.5);
+        const y=value=>top+(maxTemp-value)/(maxTemp-minTemp)*plotH;
+        ctx.clearRect(0,0,width,height);
+        ctx.font="11px system-ui";
+        ctx.textAlign="right";
+        for(let line=0;line<=4;line++){
+          const value=maxTemp-(maxTemp-minTemp)*line/4,yy=top+plotH*line/4;
+          ctx.strokeStyle="rgba(255,255,255,.12)";
+          ctx.beginPath();ctx.moveTo(left,yy);ctx.lineTo(width-right,yy);ctx.stroke();
+          ctx.fillStyle="rgba(220,237,255,.72)";
+          ctx.fillText(`${Math.round(value)}°${preferences.temperature}`,left-7,yy+4);
+        }
+        forecastRows.forEach((day,index)=>{
+          if(index===selectedDay){
+            ctx.fillStyle="rgba(56,189,248,.09)";
+            ctx.fillRect(left+index*slot,top,slot,plotH);
+          }
+          const snowfall=preferences.snow==="in"?toSnowInches(day.snow):day.snow;
+          const barHeight=snowfall/maxSnow*plotH*.4;
+          ctx.fillStyle="rgba(125,211,252,.38)";
+          ctx.fillRect(x(index)-Math.min(18,slot*.22),top+plotH-barHeight,Math.min(36,slot*.44),barHeight);
+        });
+        const drawLine=(key,color)=>{
+          ctx.beginPath();ctx.strokeStyle=color;ctx.lineWidth=2.5;
+          forecastRows.forEach((day,index)=>{
+            const raw=day[key];
+            const value=preferences.temperature==="F"?toFahrenheit(raw):raw;
+            index?ctx.lineTo(x(index),y(value)):ctx.moveTo(x(index),y(value));
+          });
+          ctx.stroke();
+          forecastRows.forEach((day,index)=>{
+            const raw=day[key],value=preferences.temperature==="F"?toFahrenheit(raw):raw;
+            ctx.fillStyle=color;ctx.beginPath();ctx.arc(x(index),y(value),3.5,0,Math.PI*2);ctx.fill();
+          });
+        };
+        drawLine("max","#fbbf24");
+        drawLine("min","#7dd3fc");
+        ctx.textAlign="center";ctx.font="10px system-ui";ctx.fillStyle="rgba(220,237,255,.82)";
+        forecastRows.forEach((day,index)=>{
+          const label=new Intl.DateTimeFormat("es-ES",{weekday:"short",day:"numeric"}).format(new Date(day.date+"T12:00:00"));
+          ctx.fillText(label,x(index),height-12);
+        });
+        ctx.textAlign="left";ctx.fillStyle="rgba(220,237,255,.72)";
+        ctx.fillText(`${maxSnow.toFixed(1)} ${preferences.snow}`,width-right+5,top+10);
+        ctx.fillText("0",width-right+7,top+plotH);
+      };
+      const selectDay=index=>{
+        if(!forecastRows[index])return;
+        selectedDay=index;
+        weekButtons.forEach((button,key)=>button.setAttribute("aria-pressed",String(key===index)));
+        const day=forecastRows[index];
+        const dayName=new Intl.DateTimeFormat("es-ES",{weekday:"long",day:"numeric",month:"long"}).format(new Date(day.date+"T12:00:00"));
+        selectedDayHeading.textContent=dayName.charAt(0).toLocaleUpperCase("es-ES")+dayName.slice(1);
+        const hourIndices=(H.time||[]).map((time,hour)=>time.startsWith(day.date+"T")?hour:-1).filter(hour=>hour>=0&&Number(H.time[hour].slice(11,13))%3===0);
+        detail.innerHTML=`<div class="nr-day-highlights"><span>Máx. <strong>${formatTemperature(day.max)}</strong></span><span>Mín. <strong>${formatTemperature(day.min)}</strong></span><span>Nieve <strong>${formatSnow(day.snow)}</strong></span><span>Precipitación <strong>${formatPrecipitation(day.precipitation)}</strong></span><span>Probabilidad <strong>${day.probability??"N/D"}%</strong></span></div><p class="mu">Evolución prevista cada 3 horas · hora local</p><div class="nr-weekly-hours">${hourIndices.map(hour=>{
+          const temperature=H.temperature_2m[hour];
+          const snowfall=Number(H.snowfall?.[hour]||0);
+          const rainfall=Number(H.rain?.[hour]||0);
+          const code=H.weather_code?.[hour];
+          const probability=H.precipitation_probability?.[hour]??0;
+          const kind=snowfall>0||snowCodes.has(code)||(temperature<=0&&rainfall<=0&&!rainCodes.has(code))?"snow":"rain";
+          const condition=window.nrSvg(iconForCode(code),"nr-hour-condition-icon");
+          const chanceLabel=kind==="snow"?"nieve":"lluvia";
+          return `<article class="nr-weekly-hour"><span>${H.time[hour].slice(11,16)}</span><div class="nr-hour-weather">${condition}<strong>${formatTemperature(temperature)}</strong></div><small aria-label="Probabilidad de ${chanceLabel}: ${probability} por ciento">${precipitationIcon(kind)} ${probability}%</small></article>`;
+        }).join("")||'<p class="mu">No hay detalle horario disponible para este día.</p>'}</div>`;
+        drawWeekChart();
+      };
+      weekButtons.forEach((button,index)=>button.addEventListener("click",()=>selectDay(index)));
+      drawWeeklyForecast=drawWeekChart;
+      window.redrawWeeklyForecast=()=>selectDay(selectedDay);
+      selectDay(0);
       if(typeof aemet==="function") aemet(lat,lon);
     } catch(error) {
       console.error("Error en la previsión:",error);

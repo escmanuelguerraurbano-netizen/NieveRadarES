@@ -98,6 +98,35 @@ footer{position:relative;z-index:2;text-align:center;padding:28px;color:var(--mu
   <h2>Lo que destaca hoy</h2>
   <div class="g" id="dest"></div>
   <h2>Estaciones y puntos de montaña</h2>
+  <div class="nr-overview" aria-label="Resumen de nieve en directo">
+    <article class="nr-overview-card"><span>Puntos monitorizados</span><strong data-overview="stations">—</strong><small>estaciones de montaña</small></article>
+    <article class="nr-overview-card"><span>Nevando ahora</span><strong data-overview="snowing">—</strong><small>con nieve prevista en esta hora</small></article>
+    <article class="nr-overview-card"><span>Con aviso estimado</span><strong data-overview="alerts">—</strong><small>según nieve y rachas de viento</small></article>
+    <article class="nr-overview-card"><span>Mayor previsión · 24 h</span><strong data-overview="max-snow">—</strong><small data-overview="max-snow-place">calculando estaciones</small></article>
+  </div>
+  <div class="nr-station-tools" aria-label="Buscar y ordenar estaciones">
+    <label class="nr-search-label" for="nr-station-search">Buscar estación o zona
+      <input id="nr-station-search" type="search" placeholder="Ej.: Baqueira, Huesca…" autocomplete="off">
+    </label>
+    <label for="nr-station-filter">Mostrar
+      <select id="nr-station-filter">
+        <option value="all">Todas las estaciones</option>
+        <option value="snow">Con nieve prevista</option>
+        <option value="snowing">Nevando ahora</option>
+        <option value="alert">Con aviso estimado</option>
+      </select>
+    </label>
+    <label for="nr-station-sort">Ordenar por
+      <select id="nr-station-sort">
+        <option value="forecast">Mayor nevada prevista</option>
+        <option value="depth">Mayor espesor de nieve</option>
+        <option value="probability">Mayor probabilidad</option>
+        <option value="temperature">Temperatura más baja</option>
+      </select>
+    </label>
+    <button class="bt nr-refresh" id="nr-refresh" type="button">Actualizar datos</button>
+  </div>
+  <p class="nr-results" id="nr-station-results" aria-live="polite">Cargando condiciones de montaña…</p>
   <div class="g" id="gi"><p class="mu">Cargando datos en tiempo real...</p></div>
 </section>
 
@@ -2560,6 +2589,142 @@ nav .logo:focus-visible {
 .place-altitude svg{width:15px;height:15px;color:#7dd3fc}
 @media(prefers-reduced-motion:reduce){nav button[data-t]::after,.snowflake-mark,.settings-trigger,.nr-cursor-flake{transition:none}.settings-panel{animation:none}}
 </style>
+<style id="nr-station-dashboard">
+.nr-overview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 16px}
+.nr-overview-card{display:grid;gap:5px;min-width:0;padding:16px;border:1px solid rgba(255,255,255,.13);border-radius:17px;background:linear-gradient(145deg,rgba(255,255,255,.095),rgba(255,255,255,.035));backdrop-filter:blur(8px)}
+.nr-overview-card span{color:var(--mu);font-size:12px;font-weight:700}
+.nr-overview-card strong{overflow:hidden;color:#fff;font-size:clamp(20px,3vw,27px);line-height:1.15;text-overflow:ellipsis;white-space:nowrap}
+.nr-overview-card small{color:var(--mu);font-size:11px;line-height:1.4}
+.nr-station-tools{display:flex;align-items:end;gap:10px;flex-wrap:wrap;margin:0 0 9px;padding:13px;border:1px solid rgba(255,255,255,.12);border-radius:17px;background:rgba(255,255,255,.045)}
+.nr-station-tools label{display:grid;flex:1 1 170px;gap:6px;color:var(--mu);font-size:11px;font-weight:700}
+.nr-station-tools input,.nr-station-tools select{width:100%;min-height:42px;padding:9px 11px;border:1px solid rgba(255,255,255,.17);border-radius:11px;background:rgba(7,24,46,.78);color:#fff;font:inherit;font-size:13px;outline:none}
+.nr-station-tools input::placeholder{color:#9bb2c8}
+.nr-station-tools input:focus,.nr-station-tools select:focus{border-color:#7dd3fc;box-shadow:0 0 0 3px rgba(56,189,248,.15)}
+.nr-refresh{min-height:42px;white-space:nowrap}
+.nr-refresh:disabled{opacity:.68;cursor:wait}
+.nr-results{min-height:20px;margin:0 2px 10px;color:var(--mu);font-size:12px}
+.nr-empty{grid-column:1/-1;padding:20px;text-align:center}
+#gi>.cd[hidden]{display:none}
+#gi>.cd:focus-visible{outline:2px solid #7dd3fc;outline-offset:3px}
+@media(max-width:760px){.nr-overview{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.nr-overview{gap:8px}.nr-overview-card{padding:12px}.nr-station-tools{padding:10px}.nr-station-tools label{flex-basis:100%}.nr-refresh{width:100%}}
+@media(prefers-reduced-motion:reduce){.nr-overview-card{scroll-behavior:auto}}
+</style>
+<script id="nr-station-dashboard-interactions">
+(() => {
+  const grid = document.getElementById("gi");
+  const search = document.getElementById("nr-station-search");
+  const filter = document.getElementById("nr-station-filter");
+  const sort = document.getElementById("nr-station-sort");
+  const refresh = document.getElementById("nr-refresh");
+  const results = document.getElementById("nr-station-results");
+  if (!grid || !search || !filter || !sort || !refresh || !results) return;
+
+  let updatedAt = null;
+  let renderVersion = 0;
+  const clean = value => value.toLocaleLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const cardsByName = () => new Map(
+    [...grid.querySelectorAll(":scope > .cd")].map(card => [card.querySelector("h3")?.textContent.trim(), card])
+  );
+
+  function applyFilters() {
+    if (typeof D === "undefined" || !D.length) return;
+    const cards = cardsByName();
+    const query = clean(search.value.trim());
+    const sorters = {
+      forecast: (a, b) => b.s - a.s || b.cm - a.cm,
+      depth: (a, b) => b.cm - a.cm || b.s - a.s,
+      probability: (a, b) => b.p - a.p || b.s - a.s,
+      temperature: (a, b) => a.t - b.t
+    };
+    const ordered = [...D].sort(sorters[sort.value] || sorters.forecast);
+    ordered.forEach(item => {
+      const card = cards.get(item.e[0]);
+      if (!card) return;
+      const matchesQuery = !query || clean(item.e[0] + " " + item.e[1]).includes(query);
+      const matchesFilter = filter.value === "all" ||
+        (filter.value === "snow" && item.s > 0) ||
+        (filter.value === "snowing" && item.h?.[0] > 0) ||
+        (filter.value === "alert" && item.n > 0);
+      card.hidden = !(matchesQuery && matchesFilter);
+      card.tabIndex = 0;
+      card.setAttribute("role", "button");
+      card.setAttribute("aria-label", `Ver previsión de ${item.e[0]}, ${item.s} centímetros previstos en 24 horas`);
+      if (!card.dataset.keyboardReady) {
+        card.dataset.keyboardReady = "true";
+        card.addEventListener("keydown", event => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            card.click();
+          }
+        });
+      }
+    });
+
+    const visible = ordered.filter(item => {
+      const card = cards.get(item.e[0]);
+      return card && !card.hidden;
+    });
+    const empty = grid.querySelector(".nr-empty");
+    if (empty) empty.remove();
+    grid.replaceChildren(...ordered.map(item => cards.get(item.e[0])).filter(Boolean));
+    if (!visible.length) {
+      const message = document.createElement("p");
+      message.className = "mu nr-empty";
+      message.textContent = "No hay estaciones que coincidan. Prueba otro filtro o búsqueda.";
+      grid.append(message);
+    }
+
+    results.textContent = `${visible.length} de ${D.length} estaciones` +
+      (updatedAt ? ` · Datos actualizados a las ${updatedAt}` : "");
+  }
+
+  function updateSummary() {
+    if (typeof D === "undefined" || !D.length) return;
+    const snowing = D.filter(item => item.h?.[0] > 0).length;
+    const alerts = D.filter(item => item.n > 0).length;
+    const maximum = D.reduce((best, item) => item.s > best.s ? item : best, D[0]);
+    document.querySelector('[data-overview="stations"]').textContent = D.length;
+    document.querySelector('[data-overview="snowing"]').textContent = snowing;
+    document.querySelector('[data-overview="alerts"]').textContent = alerts;
+    document.querySelector('[data-overview="max-snow"]').textContent = `${Number(maximum.s).toFixed(1)} cm`;
+    document.querySelector('[data-overview="max-snow-place"]').textContent = maximum.e[0];
+    updatedAt = new Intl.DateTimeFormat("es-ES", {hour:"2-digit", minute:"2-digit"}).format(new Date());
+    renderVersion++;
+    applyFilters();
+  }
+
+  search.addEventListener("input", applyFilters);
+  filter.addEventListener("change", applyFilters);
+  sort.addEventListener("change", applyFilters);
+  refresh.addEventListener("click", async () => {
+    if (typeof cargar !== "function") return;
+    refresh.disabled = true;
+    refresh.textContent = "Actualizando…";
+    results.textContent = "Consultando las últimas condiciones meteorológicas…";
+    const previousRender = renderVersion;
+    try {
+      await cargar();
+      if (renderVersion === previousRender) {
+        results.textContent = D.length
+          ? "No se pudo actualizar; se mantienen los últimos datos disponibles."
+          : "No se han podido cargar los datos. Comprueba la conexión e inténtalo de nuevo.";
+      }
+    } finally {
+      refresh.disabled = false;
+      refresh.textContent = "Actualizar datos";
+    }
+  });
+
+  if (typeof pintar === "function") {
+    const paint = pintar;
+    pintar = function(...args) {
+      paint.apply(this, args);
+      updateSummary();
+    };
+  }
+})();
+</script>
 <script id="nr-weather-summary-five-cards">
 (() => {
   /* Iconos locales: este bloque es independiente del resto del JavaScript de la web. */

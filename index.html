@@ -906,10 +906,13 @@ input, textarea {
 .nr-day-highlights>span{display:flex;align-items:center;gap:5px;padding:8px 11px;border:1px solid rgba(255,255,255,.12);border-radius:11px;background:rgba(255,255,255,.05);color:var(--mu);font-size:12px}
 .nr-day-highlights strong{color:#fff}
 .nr-weekly-hours{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px}
-.nr-weekly-hour{display:grid;gap:5px;padding:10px;border:1px solid rgba(255,255,255,.1);border-radius:12px;background:rgba(255,255,255,.045)}
+.nr-weekly-hour{display:grid;gap:7px;padding:10px;border:1px solid rgba(255,255,255,.1);border-radius:12px;background:rgba(255,255,255,.045)}
 .nr-weekly-hour>span{color:var(--mu);font-size:11px}
-.nr-weekly-hour>strong{color:#fff;font-size:16px}
-.nr-weekly-hour>small{color:var(--mu);font-size:10px}
+.nr-hour-weather{display:flex;align-items:center;gap:7px}
+.nr-hour-weather strong{color:#fff;font-size:16px}
+.nr-hour-condition-icon{width:24px;height:24px;flex:0 0 24px;color:#b9e8ff}
+.nr-precip-icon{display:inline-block;width:13px;height:13px;vertical-align:-2px;color:#b9e8ff}
+.nr-weekly-hour>small{color:var(--mu);font-size:11px;white-space:nowrap}
 .forecast-day{appearance:none;-webkit-appearance:none;color:inherit;font:inherit;text-align:left;cursor:pointer;transition:border-color .18s,background .18s,transform .18s}
 .forecast-day:hover{transform:translateY(-2px);border-color:rgba(125,211,252,.55);background:rgba(255,255,255,.1)}
 .forecast-day[aria-pressed="true"]{border-color:#7dd3fc;background:rgba(56,189,248,.12);box-shadow:0 0 0 2px rgba(56,189,248,.12)}
@@ -3004,11 +3007,8 @@ nav .logo:focus-visible {
         <div class="cd nr-week-chart-card">
           <div class="nr-week-legend"><span><i class="nr-legend-max"></i>Máxima</span><span><i class="nr-legend-min"></i>Mínima</span><span><i class="nr-legend-snow"></i>Nieve prevista</span></div>
           <canvas id="nr-week-chart" aria-label="Gráfico de temperaturas máximas, mínimas y nieve prevista durante los próximos siete días" role="img"></canvas>
-          <p class="mu" id="nr-week-chart-tip" aria-live="polite">Toca una tarjeta diaria para ver su detalle.</p>
         </div>
-        <h2>Detalle diario · toca un día</h2>
-        <div class="cd nr-week-detail" id="nr-week-detail" aria-live="polite"></div>
-        <h2>Previsión para los próximos 7 días · desde mañana</h2>
+        <h2>Previsión para los próximos 7 días</h2>
         <div class="weekly-forecast">
           ${nextDays.map(({date,index:k},dayIndex)=>{
             const code=d.daily.weather_code?.[k];
@@ -3026,13 +3026,15 @@ nav .logo:focus-visible {
             </button>`;
           }).join("")}
         </div>
+        <h2 id="nr-selected-day-heading" aria-live="polite"></h2>
+        <div class="cd nr-week-detail" id="nr-week-detail" aria-live="polite"></div>
         <h2>Estación oficial de AEMET más cercana</h2>
         <div class="cd mu" id="ae">Consultando...</div>`;
       window.graf2(H,c.time);
       applyDisplayedUnits(box);
       const weekButtons=[...box.querySelectorAll("[data-forecast-day]")];
       const detail=box.querySelector("#nr-week-detail");
-      const tip=box.querySelector("#nr-week-chart-tip");
+      const selectedDayHeading=box.querySelector("#nr-selected-day-heading");
       const weekCanvas=box.querySelector("#nr-week-chart");
       let selectedDay=0;
       const forecastRows=nextDays.map(({date,index})=>({
@@ -3044,6 +3046,12 @@ nav .logo:focus-visible {
         probability:d.daily.precipitation_probability_max[index],
         code:d.daily.weather_code?.[index]
       }));
+      const snowCodes=new Set([71,73,75,77,85,86]);
+      const rainCodes=new Set([51,53,55,56,57,61,63,65,66,67,80,81,82]);
+      const precipitationIcon=(kind)=>{
+        if(kind==="snow")return window.nrSvg("snow","nr-precip-icon");
+        return '<svg class="nr-precip-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3s-6.5 7.1-6.5 11.5a6.5 6.5 0 0 0 13 0C18.5 10.1 12 3 12 3Z"/></svg>';
+      };
       const drawWeekChart=()=>{
         if(!weekCanvas||!forecastRows.length)return;
         const width=Math.max(300,Math.floor(weekCanvas.parentElement.clientWidth-38));
@@ -3115,9 +3123,19 @@ nav .logo:focus-visible {
         weekButtons.forEach((button,key)=>button.setAttribute("aria-pressed",String(key===index)));
         const day=forecastRows[index];
         const dayName=new Intl.DateTimeFormat("es-ES",{weekday:"long",day:"numeric",month:"long"}).format(new Date(day.date+"T12:00:00"));
+        selectedDayHeading.textContent=dayName.charAt(0).toLocaleUpperCase("es-ES")+dayName.slice(1);
         const hourIndices=(H.time||[]).map((time,hour)=>time.startsWith(day.date+"T")?hour:-1).filter(hour=>hour>=0&&Number(H.time[hour].slice(11,13))%3===0);
-        detail.innerHTML=`<div class="rg">${dayName}</div><div class="nr-day-highlights"><span>Máx. <strong>${formatTemperature(day.max)}</strong></span><span>Mín. <strong>${formatTemperature(day.min)}</strong></span><span>Nieve <strong>${formatSnow(day.snow)}</strong></span><span>Precipitación <strong>${formatPrecipitation(day.precipitation)}</strong></span><span>Probabilidad <strong>${day.probability??"N/D"}%</strong></span></div><p class="mu">Evolución prevista cada 3 horas · hora local</p><div class="nr-weekly-hours">${hourIndices.map(hour=>`<div class="nr-weekly-hour"><span>${H.time[hour].slice(11,16)}</span><strong>${formatTemperature(H.temperature_2m[hour])}</strong><small>❄ ${formatSnow(H.snowfall[hour]||0)} · ${H.precipitation_probability[hour]??"—"}%</small></div>`).join("")||'<p class="mu">No hay detalle horario disponible para este día.</p>'}</div>`;
-        tip.textContent=`${dayName}: máxima ${formatTemperature(day.max)}, mínima ${formatTemperature(day.min)} y nieve prevista ${formatSnow(day.snow)}.`;
+        detail.innerHTML=`<div class="nr-day-highlights"><span>Máx. <strong>${formatTemperature(day.max)}</strong></span><span>Mín. <strong>${formatTemperature(day.min)}</strong></span><span>Nieve <strong>${formatSnow(day.snow)}</strong></span><span>Precipitación <strong>${formatPrecipitation(day.precipitation)}</strong></span><span>Probabilidad <strong>${day.probability??"N/D"}%</strong></span></div><p class="mu">Evolución prevista cada 3 horas · hora local</p><div class="nr-weekly-hours">${hourIndices.map(hour=>{
+          const temperature=H.temperature_2m[hour];
+          const snowfall=Number(H.snowfall?.[hour]||0);
+          const rainfall=Number(H.rain?.[hour]||0);
+          const code=H.weather_code?.[hour];
+          const probability=H.precipitation_probability?.[hour]??0;
+          const kind=snowfall>0||snowCodes.has(code)||(temperature<=0&&rainfall<=0&&!rainCodes.has(code))?"snow":"rain";
+          const condition=window.nrSvg(iconForCode(code),"nr-hour-condition-icon");
+          const chanceLabel=kind==="snow"?"nieve":"lluvia";
+          return `<article class="nr-weekly-hour"><span>${H.time[hour].slice(11,16)}</span><div class="nr-hour-weather">${condition}<strong>${formatTemperature(temperature)}</strong></div><small aria-label="Probabilidad de ${chanceLabel}: ${probability} por ciento">${precipitationIcon(kind)} ${probability}%</small></article>`;
+        }).join("")||'<p class="mu">No hay detalle horario disponible para este día.</p>'}</div>`;
         drawWeekChart();
       };
       weekButtons.forEach((button,index)=>button.addEventListener("click",()=>selectDay(index)));
